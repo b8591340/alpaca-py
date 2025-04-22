@@ -1,13 +1,13 @@
 from typing import Optional, Union
 
 from alpaca.common.enums import BaseURL
-from alpaca.common.rest import RESTClient
+from alpaca.common.rest import AsyncRESTClient
 from alpaca.common.types import RawData
 from alpaca.data.models.corporate_actions import CorporateActionsSet
 from alpaca.data.requests import CorporateActionsRequest
 
 
-class CorporateActionsClient(RESTClient):
+class CorporateActionsClient(AsyncRESTClient):
     """
     The REST client for interacting with Alpaca Corporate Actions API endpoints.
     """
@@ -45,7 +45,7 @@ class CorporateActionsClient(RESTClient):
             raw_data=raw_data,
         )
 
-    def get_corporate_actions(
+    async def get_corporate_actions(
         self, request_params: CorporateActionsRequest
     ) -> Union[RawData, CorporateActionsSet]:
         """Returns corporate actions data
@@ -60,11 +60,10 @@ class CorporateActionsClient(RESTClient):
         if request_params.types:
             params["types"] = ",".join(request_params.types)
 
-        response = self._get_marketdata(
+        response = await self._aget_marketdata(
             path="/corporate-actions",
             params=params,
             page_limit=1000,
-            page_size=1000,
         )
         if self._use_raw_data:
             return response

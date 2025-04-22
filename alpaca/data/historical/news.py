@@ -1,13 +1,13 @@
 from typing import Optional, Union
 
 from alpaca.common.enums import BaseURL
-from alpaca.common.rest import RESTClient
+from alpaca.common.rest import AsyncRESTClient
 from alpaca.common.types import RawData
 from alpaca.data.models.news import NewsSet
 from alpaca.data.requests import NewsRequest
 
 
-class NewsClient(RESTClient):
+class NewsClient(AsyncRESTClient):
     """
     The REST client for interacting with Alpaca News API endpoints.
 
@@ -46,12 +46,12 @@ class NewsClient(RESTClient):
             raw_data=raw_data,
         )
 
-    def get_news(self, request_params: NewsRequest) -> Union[RawData, NewsSet]:
+    async def get_news(self, request_params: NewsRequest) -> Union[RawData, NewsSet]:
         """Returns news data
 
         Args:
             request_params (NewsRequest): The request params to filter the news data"""
-        raw_news = self._get_marketdata(
+        raw_news = await self._aget_marketdata(
             path=f"/news",
             params=request_params.to_request_fields(),
             page_limit=50,

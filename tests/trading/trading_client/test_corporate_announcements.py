@@ -9,12 +9,11 @@ from alpaca.trading.requests import GetCorporateAnnouncementsRequest
 from alpaca.trading.client import TradingClient
 
 
-def test_get_announcements(reqmock, trading_client: TradingClient):
+def test_get_announcements(httpx_mock, trading_client: TradingClient):
     since = "2021-01-01"
     until = "2021-02-01"
     ca_types = CorporateActionType.DIVIDEND.value
-    reqmock.get(
-        f"{BaseURL.TRADING_PAPER.value}/v2/corporate_actions/announcements?ca_types={ca_types}&since={since}&until={until}",
+    httpx_mock.get("/v2/corporate_actions/announcements?ca_types={ca_types}&since={since}&until={until}").respond,
         text="""
         [
           {

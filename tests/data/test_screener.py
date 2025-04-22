@@ -4,10 +4,9 @@ from alpaca.data.models.screener import MostActives, Movers
 from alpaca.data.requests import MarketMoversRequest, MostActivesRequest
 
 
-def test_get_market_movers(reqmock, screener_client: ScreenerClient):
+def test_get_market_movers(httpx_mock, screener_client: ScreenerClient):
     num_movers = 10
-    reqmock.get(
-        f"{BaseURL.DATA.value}/v1beta1/screener/stocks/movers?top={num_movers}",
+    httpx_mock.get(f"{BaseURL.DATA.value}/v1beta1/screener/stocks/movers?top={num_movers}").respond,
         text="""
         {
     "gainers": [
@@ -145,10 +144,9 @@ def test_get_market_movers(reqmock, screener_client: ScreenerClient):
     assert len(movers.losers) == num_movers
 
 
-def test_get_most_actives(reqmock, screener_client: ScreenerClient):
+def test_get_most_actives(httpx_mock, screener_client: ScreenerClient):
     num_movers = 10
-    reqmock.get(
-        f"{BaseURL.DATA.value}/v1beta1/screener/stocks/most-actives?by=volume&top={num_movers}",
+    httpx_mock.get(f"{BaseURL.DATA.value}/v1beta1/screener/stocks/most-actives?by=volume&top={num_movers}").respond,
         text="""
         {
     "last_updated": "2023-06-23T14:19:00.182582147Z",

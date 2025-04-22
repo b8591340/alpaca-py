@@ -6,7 +6,7 @@ from alpaca.data.models.news import NewsSet
 from alpaca.data.requests import NewsRequest
 
 
-def test_get_news(reqmock, news_client: NewsClient):
+def test_get_news(httpx_mock, news_client: NewsClient):
     # Test single symbol request
 
     symbols = "AAPL"
@@ -17,8 +17,7 @@ def test_get_news(reqmock, news_client: NewsClient):
     _start_in_url = urllib.parse.quote_plus(
         start.replace(tzinfo=timezone.utc).isoformat()
     )
-    reqmock.get(
-        f"https://data.alpaca.markets/v1beta1/news?symbols={symbols}&start={_start_in_url}&page_token={_next_page_token_in_url}&limit=50",
+    httpx_mock.get(f"https://data.alpaca.markets/v1beta1/news?symbols={symbols}&start={_start_in_url}&page_token={_next_page_token_in_url}&limit=50").respond,
         text="""
 {
   "news": [
@@ -57,8 +56,7 @@ def test_get_news(reqmock, news_client: NewsClient):
         """,
     )
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v1beta1/news?symbols={symbols}&start={_start_in_url}&page_token=MTczMDk3MTEwMTAwMDAwMDAwMHw0MTc5OTExNQ==&limit=50",
+    httpx_mock.get(f"https://data.alpaca.markets/v1beta1/news?symbols={symbols}&start={_start_in_url}&page_token=MTczMDk3MTEwMTAwMDAwMDAwMHw0MTc5OTExNQ==&limit=50").respond,
         text="""
 {
   "news": [

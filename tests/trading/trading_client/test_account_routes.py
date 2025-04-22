@@ -2,12 +2,8 @@ import json
 from alpaca.common.enums import BaseURL
 from alpaca.trading.models import TradeAccount, AccountConfiguration
 from alpaca.trading.client import TradingClient
-from requests_mock import Mocker
-
-
-def test_get_account(reqmock: Mocker, trading_client: TradingClient):
-    reqmock.get(
-        f"{BaseURL.TRADING_PAPER.value}/v2/account",
+def test_get_account(httpx_mock: Mocker, trading_client: TradingClient):
+    httpx_mock.get("/v2/account").respond(
         text="""
         {
           "account_blocked": false,
@@ -54,9 +50,8 @@ def test_get_account(reqmock: Mocker, trading_client: TradingClient):
     assert account.options_trading_level == 1
 
 
-def test_get_account_configurations(reqmock: Mocker, trading_client: TradingClient):
-    reqmock.get(
-        f"{BaseURL.TRADING_PAPER.value}/v2/account/configurations",
+def test_get_account_configurations(httpx_mock: Mocker, trading_client: TradingClient):
+    httpx_mock.get("/v2/account/configurations").respond(
         text="""
         {
           "dtbp_check": "entry",
@@ -78,7 +73,7 @@ def test_get_account_configurations(reqmock: Mocker, trading_client: TradingClie
     assert account_configurations.max_options_trading_level == 1
 
 
-def test_set_account_configurations(reqmock: Mocker, trading_client: TradingClient):
+def test_set_account_configurations(httpx_mock: Mocker, trading_client: TradingClient):
     new_account_configurations = AccountConfiguration(
         **{
             "dtbp_check": "entry",
@@ -92,8 +87,7 @@ def test_set_account_configurations(reqmock: Mocker, trading_client: TradingClie
             "max_options_trading_level": 1,
         }
     )
-    reqmock.patch(
-        f"{BaseURL.TRADING_PAPER.value}/v2/account/configurations",
+    httpx_mock.patch("/v2/account/configurations").respond(
         json=new_account_configurations.model_dump(),
     )
 

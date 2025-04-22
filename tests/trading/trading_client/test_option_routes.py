@@ -8,9 +8,8 @@ from alpaca.trading.client import TradingClient
 from alpaca.trading.models import OptionContract, OptionContractsResponse
 
 
-def test_get_option_contracts(reqmock, trading_client: TradingClient):
-    reqmock.get(
-        f"{BaseURL.TRADING_PAPER.value}/v2/options/contracts?underlying_symbols=AAPL",
+def test_get_option_contracts(httpx_mock, trading_client: TradingClient):
+    httpx_mock.get("/v2/options/contracts?underlying_symbols=AAPL").respond,
         text="""
         {
             "option_contracts": [
@@ -51,8 +50,7 @@ def test_get_option_contracts(reqmock, trading_client: TradingClient):
     assert isinstance(res.option_contracts[0], OptionContract)
 
 
-def test_get_option_contracts_with_multiple_symbols(
-    reqmock, trading_client: TradingClient
+def test_get_option_contracts_with_multiple_symbols(httpx_mock, trading_client: TradingClient
 ):
     reqmock.get(
         f"{BaseURL.TRADING_PAPER.value}/v2/options/contracts?underlying_symbols=AAPL,SPY",
@@ -96,11 +94,10 @@ def test_get_option_contracts_with_multiple_symbols(
     assert isinstance(res.option_contracts[0], OptionContract)
 
 
-def test_get_option_contract(reqmock, trading_client: TradingClient):
+def test_get_option_contract(httpx_mock, trading_client: TradingClient):
     symbol = "AAPL231103C00170000"
 
-    reqmock.get(
-        f"{BaseURL.TRADING_PAPER.value}/v2/options/contracts/{symbol}",
+    httpx_mock.get("/v2/options/contracts/{symbol}").respond,
         text="""
             {
                 "id": "00000000-0000-0000-0000-000000000000",

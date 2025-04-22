@@ -1,13 +1,13 @@
 from typing import Optional, Union
 
 from alpaca.common.enums import BaseURL
-from alpaca.common.rest import RESTClient
+from alpaca.common.rest import AsyncRESTClient
 from alpaca.common.types import RawData
 from alpaca.data.models.screener import MostActives, Movers
 from alpaca.data.requests import MarketMoversRequest, MostActivesRequest
 
 
-class ScreenerClient(RESTClient):
+class ScreenerClient(AsyncRESTClient):
     """
     The REST client for interacting with Alpaca Screener API endpoints.
 
@@ -47,25 +47,25 @@ class ScreenerClient(RESTClient):
             raw_data=raw_data,
         )
 
-    def get_most_actives(
+    async def get_most_actives(
         self, request_params: MostActivesRequest
     ) -> Union[RawData, MostActives]:
         """Returns most active stocks."""
-        response = self.get(
-            path="/screener/stocks/most-actives",
-            data=request_params.to_request_fields(),
+        response = await self.get(
+            "/screener/stocks/most-actives",
+            params=request_params.to_request_fields(),
         )
         if self._use_raw_data:
             return response
         return MostActives(**response)
 
-    def get_market_movers(
+    async def get_market_movers(
         self, request_params: MarketMoversRequest
     ) -> Union[RawData, Movers]:
         """Return market movers."""
-        response = self.get(
-            path=f"/screener/{request_params.market_type.lower()}/movers",
-            data=request_params.model_dump(exclude={"market_type"}),
+        response = await self.get(
+            f"/screener/{request_params.market_type.lower()}/movers",
+            params=request_params.model_dump(exclude={"market_type"}),
         )
         if self._use_raw_data:
             return response

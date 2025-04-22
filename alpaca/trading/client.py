@@ -8,7 +8,7 @@ from alpaca.common.utils import (
     validate_uuid_id_param,
     validate_symbol_or_asset_id,
 )
-from alpaca.common.rest import RESTClient
+from alpaca.common.rest import AsyncRESTClient
 from typing import Optional, List, Union
 from alpaca.common.enums import BaseURL
 
@@ -45,7 +45,7 @@ from alpaca.trading.models import (
 )
 
 
-class TradingClient(RESTClient):
+class TradingClient(AsyncRESTClient):
     """
     A client to interact with the trading API, in both paper and live mode.
     """
@@ -72,22 +72,25 @@ class TradingClient(RESTClient):
             url_override (Optional[str]): If specified allows you to override the base url the client points to for proxy/testing.
         """
         super().__init__(
+            base_url=(
+                url_override
+                if url_override
+                else BaseURL.TRADING_PAPER
+                if paper
+                else BaseURL.TRADING_LIVE
+            ),
             api_key=api_key,
             secret_key=secret_key,
             oauth_token=oauth_token,
             api_version="v2",
-            base_url=(
-                url_override
-                if url_override
-                else BaseURL.TRADING_PAPER if paper else BaseURL.TRADING_LIVE
-            ),
             sandbox=paper,
             raw_data=raw_data,
         )
+        self._use_raw_data = raw_data
 
     # ############################## ORDERS ################################# #
 
-    def submit_order(self, order_data: OrderRequest) -> Union[Order, RawData]:
+    async def submit_order(self, order_data: OrderRequest) -> Union[Order, RawData]:
         """Creates an order to buy or sell an asset.
 
         Args:
@@ -97,14 +100,15 @@ class TradingClient(RESTClient):
             alpaca.trading.models.Order: The resulting submitted order.
         """
         data = order_data.to_request_fields()
-        response = self.post("/orders", data)
+        resp = await self.post("/orders", json=data)
+        result = resp
 
         if self._use_raw_data:
-            return response
+            return result
 
-        return Order(**response)
+        return Order(**result)
 
-    def get_orders(
+    async def get_orders(
         self, filter: Optional[GetOrdersRequest] = None
     ) -> Union[List[Order], RawData]:
         """
@@ -122,14 +126,15 @@ class TradingClient(RESTClient):
         if "symbols" in params and isinstance(params["symbols"], list):
             params["symbols"] = ",".join(params["symbols"])
 
-        response = self.get("/orders", params)
+        resp = await self.get("/orders", params)
+        result = resp
 
         if self._use_raw_data:
-            return response
+            return result
 
-        return TypeAdapter(List[Order]).validate_python(response)
+        return TypeAdapter(List[Order]).validate_python(result)
 
-    def get_order_by_id(
+    async def get_order_by_id(
         self, order_id: Union[UUID, str], filter: Optional[GetOrderByIdRequest] = None
     ) -> Union[Order, RawData]:
         """
@@ -147,14 +152,15 @@ class TradingClient(RESTClient):
 
         order_id = validate_uuid_id_param(order_id, "order_id")
 
-        response = self.get(f"/orders/{order_id}", params)
+        resp = await self.get(f"/orders/{order_id}", params)
+        result = resp
 
         if self._use_raw_data:
-            return response
+            return result
 
-        return Order(**response)
+        return Order(**result)
 
-    def get_order_by_client_id(self, client_id: str) -> Union[Order, RawData]:
+    async def get_order_by_client_id(self, client_id: str) -> Union[Order, RawData]:
         """
         Returns a specific order by its client order id.
 
@@ -166,14 +172,15 @@ class TradingClient(RESTClient):
         """
         params = {"client_order_id": client_id}
 
-        response = self.get(f"/orders:by_client_order_id", params)
+        resp = await self.get(f"/orders:by_client_order_id", params)
+        result = resp
 
         if self._use_raw_data:
-            return response
+            return result
 
-        return Order(**response)
+        return Order(**result)
 
-    def replace_order_by_id(
+    async def replace_order_by_id(
         self,
         order_id: Union[UUID, str],
         order_data: Optional[ReplaceOrderRequest] = None,
@@ -193,28 +200,30 @@ class TradingClient(RESTClient):
 
         order_id = validate_uuid_id_param(order_id, "order_id")
 
-        response = self.patch(f"/orders/{order_id}", params)
+        resp = await self.patch(f"/orders/{order_id}", json=params)
+        result = resp
 
         if self._use_raw_data:
-            return response
+            return result
 
-        return Order(**response)
+        return Order(**result)
 
-    def cancel_orders(self) -> Union[List[CancelOrderResponse], RawData]:
+    async def cancel_orders(self) -> Union[List[CancelOrderResponse], RawData]:
         """
         Cancels all orders.
 
         Returns:
             List[CancelOrderResponse]: The list of HTTP statuses for each order attempted to be cancelled.
         """
-        response = self.delete(f"/orders")
+        resp = await self.delete(f"/orders")
+        result = resp
 
         if self._use_raw_data:
-            return response
+            return result
 
-        return TypeAdapter(List[CancelOrderResponse]).validate_python(response)
+        return TypeAdapter(List[CancelOrderResponse]).validate_python(result)
 
-    def cancel_order_by_id(self, order_id: Union[UUID, str]) -> None:
+    async def cancel_order_by_id(self, order_id: Union[UUID, str]) -> None:
         """
         Cancels a specific order by its order id.
 
@@ -228,11 +237,11 @@ class TradingClient(RESTClient):
 
         # TODO: Should ideally return some information about the order's cancel status. (Issue #78).
         # TODO: Currently no way to retrieve status details for empty responses with base REST implementation
-        self.delete(f"/orders/{order_id}")
+        await self.delete(f"/orders/{order_id}")
 
     # ############################## POSITIONS ################################# #
 
-    def get_all_positions(
+    async def get_all_positions(
         self,
     ) -> Union[List[Position], RawData]:
         """
@@ -241,14 +250,15 @@ class TradingClient(RESTClient):
         Returns:
             List[Position]: List of open positions.
         """
-        response = self.get("/positions")
+        resp = await self.get("/positions")
+        result = resp
 
         if self._use_raw_data:
-            return response
+            return result
 
-        return TypeAdapter(List[Position]).validate_python(response)
+        return TypeAdapter(List[Position]).validate_python(result)
 
-    def get_open_position(
+    async def get_open_position(
         self, symbol_or_asset_id: Union[UUID, str]
     ) -> Union[Position, RawData]:
         """
@@ -261,14 +271,15 @@ class TradingClient(RESTClient):
             Position: Open position of the asset.
         """
         symbol_or_asset_id = validate_symbol_or_asset_id(symbol_or_asset_id)
-        response = self.get(f"/positions/{symbol_or_asset_id}")
+        resp = await self.get(f"/positions/{symbol_or_asset_id}")
+        result = resp
 
         if self._use_raw_data:
-            return response
+            return result
 
-        return Position(**response)
+        return Position(**result)
 
-    def close_all_positions(
+    async def close_all_positions(
         self, cancel_orders: Optional[bool] = None
     ) -> Union[List[ClosePositionResponse], RawData]:
         """
@@ -283,17 +294,18 @@ class TradingClient(RESTClient):
             List[ClosePositionResponse]: A list of responses from each closed position containing the status code and
               order id.
         """
-        response = self.delete(
+        resp = await self.delete(
             "/positions",
             {"cancel_orders": cancel_orders} if cancel_orders else None,
         )
+        result = resp
 
         if self._use_raw_data:
-            return response
+            return result
 
-        return TypeAdapter(List[ClosePositionResponse]).validate_python(response)
+        return TypeAdapter(List[ClosePositionResponse]).validate_python(result)
 
-    def close_position(
+    async def close_position(
         self,
         symbol_or_asset_id: Union[UUID, str],
         close_options: Optional[ClosePositionRequest] = None,
@@ -313,17 +325,18 @@ class TradingClient(RESTClient):
             alpaca.trading.models.Order: The order that was placed to close the position.
         """
         symbol_or_asset_id = validate_symbol_or_asset_id(symbol_or_asset_id)
-        response = self.delete(
+        resp = await self.delete(
             f"/positions/{symbol_or_asset_id}",
             close_options.to_request_fields() if close_options else {},
         )
+        result = resp
 
         if self._use_raw_data:
-            return response
+            return result
 
-        return Order(**response)
+        return Order(**result)
 
-    def exercise_options_position(
+    async def exercise_options_position(
         self,
         symbol_or_contract_id: Union[UUID, str],
     ) -> None:
@@ -341,13 +354,13 @@ class TradingClient(RESTClient):
             None
         """
         symbol_or_contract_id = validate_symbol_or_contract_id(symbol_or_contract_id)
-        self.post(
+        await self.post(
             f"/positions/{symbol_or_contract_id}/exercise",
         )
 
     # ############################## Portfolio ################################# #
 
-    def get_portfolio_history(
+    async def get_portfolio_history(
         self,
         history_filter: Optional[GetPortfolioHistoryRequest] = None,
     ) -> Union[PortfolioHistory, RawData]:
@@ -361,19 +374,20 @@ class TradingClient(RESTClient):
         Returns:
             PortfolioHistory: The portfolio history statistics for the account.
         """
-        response = self.get(
+        resp = await self.get(
             f"/account/portfolio/history",
             history_filter.to_request_fields() if history_filter else {},
         )
+        result = resp
 
         if self._use_raw_data:
-            return response
+            return result
 
-        return PortfolioHistory(**response)
+        return PortfolioHistory(**result)
 
     # ############################## Assets ################################# #
 
-    def get_all_assets(
+    async def get_all_assets(
         self, filter: Optional[GetAssetsRequest] = None
     ) -> Union[List[Asset], RawData]:
         """
@@ -389,14 +403,17 @@ class TradingClient(RESTClient):
         # checking to see if we specified at least one param
         params = filter.to_request_fields() if filter is not None else {}
 
-        response = self.get(f"/assets", params)
+        resp = await self.get(f"/assets", params)
+        result = resp
 
         if self._use_raw_data:
-            return response
+            return result
 
-        return TypeAdapter(List[Asset]).validate_python(response)
+        return TypeAdapter(List[Asset]).validate_python(result)
 
-    def get_asset(self, symbol_or_asset_id: Union[UUID, str]) -> Union[Asset, RawData]:
+    async def get_asset(
+        self, symbol_or_asset_id: Union[UUID, str]
+    ) -> Union[Asset, RawData]:
         """
         Returns a specific asset by its symbol or asset id. If the specified asset does not exist
         a 404 error will be thrown.
@@ -410,16 +427,17 @@ class TradingClient(RESTClient):
 
         symbol_or_asset_id = validate_symbol_or_asset_id(symbol_or_asset_id)
 
-        response = self.get(f"/assets/{symbol_or_asset_id}")
+        resp = await self.get(f"/assets/{symbol_or_asset_id}")
+        result = resp
 
         if self._use_raw_data:
-            return response
+            return result
 
-        return Asset(**response)
+        return Asset(**result)
 
     # ############################## CLOCK & CALENDAR ################################# #
 
-    def get_clock(self) -> Union[Clock, RawData]:
+    async def get_clock(self) -> Union[Clock, RawData]:
         """
         Gets the current market timestamp, whether or not the market is currently open, as well as the times
         of the next market open and close.
@@ -428,14 +446,15 @@ class TradingClient(RESTClient):
             Clock: The market Clock data
         """
 
-        response = self.get("/clock")
+        resp = await self.get("/clock")
+        result = resp
 
         if self._use_raw_data:
-            return response
+            return result
 
-        return Clock(**response)
+        return Clock(**result)
 
-    def get_calendar(
+    async def get_calendar(
         self,
         filters: Optional[GetCalendarRequest] = None,
     ) -> Union[List[Calendar], RawData]:
@@ -453,7 +472,10 @@ class TradingClient(RESTClient):
             List[Calendar]: A list of Calendar objects representing the market days.
         """
 
-        result = self.get("/calendar", filters.to_request_fields() if filters else {})
+        resp = await self.get(
+            "/calendar", filters.to_request_fields() if filters else {}
+        )
+        result = resp
 
         if self._use_raw_data:
             return result
@@ -462,7 +484,7 @@ class TradingClient(RESTClient):
 
     # ############################## ACCOUNT ################################# #
 
-    def get_account(self) -> Union[TradeAccount, RawData]:
+    async def get_account(self) -> Union[TradeAccount, RawData]:
         """
         Returns account details. Contains information like buying power,
         number of day trades, and account status.
@@ -471,14 +493,15 @@ class TradingClient(RESTClient):
             alpaca.trading.models.TradeAccount: The account details
         """
 
-        response = self.get("/account")
+        resp = await self.get("/account")
+        result = resp
 
         if self._use_raw_data:
-            return response
+            return result
 
-        return TradeAccount(**response)
+        return TradeAccount(**result)
 
-    def get_account_configurations(self) -> Union[AccountConfiguration, RawData]:
+    async def get_account_configurations(self) -> Union[AccountConfiguration, RawData]:
         """
         Returns account configuration details. Contains information like shorting, margin multiplier
         trader confirmation emails, and Pattern Day Trading (PDT) checks.
@@ -486,14 +509,15 @@ class TradingClient(RESTClient):
         Returns:
             alpaca.broker.models.AccountConfiguration: The account configuration details
         """
-        response = self.get("/account/configurations")
+        resp = await self.get("/account/configurations")
+        result = resp
 
         if self._use_raw_data:
-            return response
+            return result
 
-        return AccountConfiguration(**response)
+        return AccountConfiguration(**result)
 
-    def set_account_configurations(
+    async def set_account_configurations(
         self, account_configurations: AccountConfiguration
     ) -> Union[AccountConfiguration, RawData]:
         """
@@ -503,18 +527,19 @@ class TradingClient(RESTClient):
         Returns:
             alpaca.broker.models.TradeAccountConfiguration: The account configuration details
         """
-        response = self.patch(
+        resp = await self.patch(
             "/account/configurations", data=account_configurations.model_dump()
         )
+        result = resp
 
         if self._use_raw_data:
-            return response
+            return result
 
-        return AccountConfiguration(**response)
+        return AccountConfiguration(**result)
 
     # ############################## WATCHLIST ################################# #
 
-    def get_watchlists(
+    async def get_watchlists(
         self,
     ) -> Union[List[Watchlist], RawData]:
         """
@@ -524,14 +549,15 @@ class TradingClient(RESTClient):
             List[Watchlist]: The list of all watchlists.
         """
 
-        result = self.get(f"/watchlists")
+        resp = await self.get(f"/watchlists")
+        result = resp
 
         if self._use_raw_data:
             return result
 
         return TypeAdapter(List[Watchlist]).validate_python(result)
 
-    def get_watchlist_by_id(
+    async def get_watchlist_by_id(
         self,
         watchlist_id: Union[UUID, str],
     ) -> Union[Watchlist, RawData]:
@@ -546,14 +572,15 @@ class TradingClient(RESTClient):
         """
         watchlist_id = validate_uuid_id_param(watchlist_id, "watchlist_id")
 
-        result = self.get(f"/watchlists/{watchlist_id}")
+        resp = await self.get(f"/watchlists/{watchlist_id}")
+        result = resp
 
         if self._use_raw_data:
             return result
 
         return Watchlist(**result)
 
-    def create_watchlist(
+    async def create_watchlist(
         self,
         watchlist_data: CreateWatchlistRequest,
     ) -> Union[Watchlist, RawData]:
@@ -566,17 +593,18 @@ class TradingClient(RESTClient):
         Returns:
             Watchlist: The new watchlist.
         """
-        result = self.post(
+        resp = await self.post(
             "/watchlists",
             watchlist_data.to_request_fields(),
         )
+        result = resp
 
         if self._use_raw_data:
             return result
 
         return Watchlist(**result)
 
-    def update_watchlist_by_id(
+    async def update_watchlist_by_id(
         self,
         watchlist_id: Union[UUID, str],
         # Might be worth taking a union of this and Watchlist itself; but then we should make a change like that SDK
@@ -595,17 +623,18 @@ class TradingClient(RESTClient):
         """
         watchlist_id = validate_uuid_id_param(watchlist_id, "watchlist_id")
 
-        result = self.put(
+        resp = await self.put(
             f"/watchlists/{watchlist_id}",
             watchlist_data.to_request_fields(),
         )
+        result = resp
 
         if self._use_raw_data:
             return result
 
         return Watchlist(**result)
 
-    def add_asset_to_watchlist_by_id(
+    async def add_asset_to_watchlist_by_id(
         self,
         watchlist_id: Union[UUID, str],
         symbol: str,
@@ -624,14 +653,15 @@ class TradingClient(RESTClient):
 
         params = {"symbol": symbol}
 
-        result = self.post(f"/watchlists/{watchlist_id}", params)
+        resp = await self.post(f"/watchlists/{watchlist_id}", json=params)
+        result = resp
 
         if self._use_raw_data:
             return result
 
         return Watchlist(**result)
 
-    def delete_watchlist_by_id(
+    async def delete_watchlist_by_id(
         self,
         watchlist_id: Union[UUID, str],
     ) -> None:
@@ -646,9 +676,9 @@ class TradingClient(RESTClient):
         """
         watchlist_id = validate_uuid_id_param(watchlist_id, "watchlist_id")
 
-        self.delete(f"/watchlists/{watchlist_id}")
+        await self.delete(f"/watchlists/{watchlist_id}")
 
-    def remove_asset_from_watchlist_by_id(
+    async def remove_asset_from_watchlist_by_id(
         self,
         watchlist_id: Union[UUID, str],
         symbol: str,
@@ -665,7 +695,8 @@ class TradingClient(RESTClient):
         """
         watchlist_id = validate_uuid_id_param(watchlist_id, "watchlist_id")
 
-        result = self.delete(f"/watchlists/{watchlist_id}/{symbol}")
+        resp = await self.delete(f"/watchlists/{watchlist_id}/{symbol}")
+        result = resp
 
         if self._use_raw_data:
             return result
@@ -674,7 +705,7 @@ class TradingClient(RESTClient):
 
     # ############################## CORPORATE ACTIONS ################################# #
 
-    def get_corporate_announcements(
+    async def get_corporate_announcements(
         self, filter: GetCorporateAnnouncementsRequest
     ) -> Union[List[CorporateActionAnnouncement], RawData]:
         """
@@ -689,14 +720,15 @@ class TradingClient(RESTClient):
         if "ca_types" in params and isinstance(params["ca_types"], list):
             params["ca_types"] = ",".join(params["ca_types"])
 
-        response = self.get("/corporate_actions/announcements", params)
+        resp = await self.get("/corporate_actions/announcements", params)
+        result = resp
 
         if self._use_raw_data:
-            return response
+            return result
 
-        return TypeAdapter(List[CorporateActionAnnouncement]).validate_python(response)
+        return TypeAdapter(List[CorporateActionAnnouncement]).validate_python(result)
 
-    def get_corporate_announcement_by_id(
+    async def get_corporate_announcement_by_id(
         self, corporate_announcment_id: Union[UUID, str]
     ) -> Union[CorporateActionAnnouncement, RawData]:
         """
@@ -710,18 +742,19 @@ class TradingClient(RESTClient):
             corporate_announcment_id, "corporate_announcment_id"
         )
 
-        response = self.get(
+        resp = await self.get(
             f"/corporate_actions/announcements/{corporate_announcment_id}"
         )
+        result = resp
 
         if self._use_raw_data:
-            return response
+            return result
 
-        return CorporateActionAnnouncement(**response)
+        return CorporateActionAnnouncement(**result)
 
     # ############################## OPTIONS CONTRACTS ################################# #
 
-    def get_option_contracts(
+    async def get_option_contracts(
         self, request: GetOptionContractsRequest
     ) -> Union[OptionContractsResponse, RawData]:
         """
@@ -743,14 +776,15 @@ class TradingClient(RESTClient):
         ):
             params["underlying_symbols"] = ",".join(request.underlying_symbols)
 
-        response = self.get("/options/contracts", params)
+        resp = await self.get("/options/contracts", params)
+        result = resp
 
         if self._use_raw_data:
-            return response
+            return result
 
-        return TypeAdapter(OptionContractsResponse).validate_python(response)
+        return TypeAdapter(OptionContractsResponse).validate_python(result)
 
-    def get_option_contract(
+    async def get_option_contract(
         self, symbol_or_id: Union[UUID, str]
     ) -> Union[OptionContract, RawData]:
         """
@@ -765,9 +799,13 @@ class TradingClient(RESTClient):
         if symbol_or_id == "":
             raise ValueError("symbol_or_id is required")
 
-        response = self.get(f"/options/contracts/{symbol_or_id}")
+        resp = await self.get(f"/options/contracts/{symbol_or_id}")
+        result = resp
 
         if self._use_raw_data:
-            return response
+            return result
 
-        return TypeAdapter(OptionContract).validate_python(response)
+        return TypeAdapter(OptionContract).validate_python(result)
+
+# Alias for compatibility with tests expecting AsyncTradingClient
+AsyncTradingClient = TradingClient

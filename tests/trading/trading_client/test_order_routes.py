@@ -26,9 +26,8 @@ from alpaca.trading.requests import (
 )
 
 
-def test_market_order(reqmock, trading_client):
-    reqmock.post(
-        f"{BaseURL.TRADING_PAPER.value}/v2/orders",
+def test_market_order(httpx_mock, trading_client):
+    httpx_mock.post("/v2/orders").respond(
         text="""
         {
           "id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
@@ -82,9 +81,8 @@ def test_market_order(reqmock, trading_client):
     assert mo_response.status == OrderStatus.ACCEPTED
 
 
-def test_get_orders(reqmock, trading_client: TradingClient):
-    reqmock.get(
-        f"{BaseURL.TRADING_PAPER.value}/v2/orders",
+def test_get_orders(httpx_mock, trading_client: TradingClient):
+    httpx_mock.get("/v2/orders").respond(
         text="""
         [
             {
@@ -132,11 +130,10 @@ def test_get_orders(reqmock, trading_client: TradingClient):
     assert type(response[0]) is Order
 
 
-def test_get_order_by_id(reqmock, trading_client: TradingClient):
+def test_get_order_by_id(httpx_mock, trading_client: TradingClient):
     order_id = "61e69015-8549-4bfd-b9c3-01e75843f47d"
 
-    reqmock.get(
-        f"{BaseURL.TRADING_PAPER.value}/v2/orders/{order_id}",
+    httpx_mock.get("/v2/orders/{order_id}").respond,
         text="""
     {
         "id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
@@ -184,11 +181,10 @@ def test_get_order_by_id(reqmock, trading_client: TradingClient):
     assert type(order) is Order
 
 
-def test_get_order_by_client_id(reqmock, trading_client: TradingClient):
+def test_get_order_by_client_id(httpx_mock, trading_client: TradingClient):
     client_id = "eb9e2aaa-f71a-4f51-b5b4-52a6c565dad4"
 
-    reqmock.get(
-        f"{BaseURL.TRADING_PAPER.value}/v2/orders:by_client_order_id?client_order_id={client_id}",
+    httpx_mock.get("/v2/orders:by_client_order_id?client_order_id={client_id}").respond,
         text="""
     {
         "id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
@@ -234,11 +230,10 @@ def test_get_order_by_client_id(reqmock, trading_client: TradingClient):
     assert type(order) is Order
 
 
-def test_replace_order(reqmock, trading_client: TradingClient):
+def test_replace_order(httpx_mock, trading_client: TradingClient):
     order_id = "61e69015-8549-4bfd-b9c3-01e75843f47d"
 
-    reqmock.patch(
-        f"{BaseURL.TRADING_PAPER.value}/v2/orders/{order_id}",
+    httpx_mock.patch("/v2/orders/{order_id}").respond,
         text="""
     {
         "id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
@@ -314,7 +309,7 @@ def test_replace_order_validate_replace_request() -> None:
         ReplaceOrderRequest(trail=0)
 
 
-def test_cancel_order_by_id(reqmock, trading_client: TradingClient):
+def test_cancel_order_by_id(httpx_mock, trading_client: TradingClient):
     order_id = "61e69015-8549-4bfd-b9c3-01e75843f47d"
     status_code = 204
 
@@ -328,7 +323,7 @@ def test_cancel_order_by_id(reqmock, trading_client: TradingClient):
     assert reqmock.called_once
 
 
-def test_cancel_order_throws_uncancelable_error(reqmock, trading_client: TradingClient):
+def test_cancel_order_throws_uncancelable_error(httpx_mock, trading_client: TradingClient):
     order_id = "61e69015-8549-4bfd-b9c3-01e75843f47d"
     status_code = 422
 
@@ -343,7 +338,7 @@ def test_cancel_order_throws_uncancelable_error(reqmock, trading_client: Trading
     assert reqmock.called_once
 
 
-def test_cancel_order_throws_not_found_error(reqmock, trading_client: TradingClient):
+def test_cancel_order_throws_not_found_error(httpx_mock, trading_client: TradingClient):
     order_id = "61e69015-8549-4bfd-b9c3-01e75843f47d"
     status_code = 404
 
@@ -358,7 +353,7 @@ def test_cancel_order_throws_not_found_error(reqmock, trading_client: TradingCli
     assert reqmock.called_once
 
 
-def test_cancel_orders(reqmock, trading_client: TradingClient):
+def test_cancel_orders(httpx_mock, trading_client: TradingClient):
     status_code = 207
 
     reqmock.delete(
@@ -392,9 +387,8 @@ def test_cancel_orders(reqmock, trading_client: TradingClient):
     assert response[1].body["message"] == "order not found"
 
 
-def test_limit_order(reqmock, trading_client):
-    reqmock.post(
-        f"{BaseURL.TRADING_PAPER.value}/v2/orders",
+def test_limit_order(httpx_mock, trading_client):
+    httpx_mock.post("/v2/orders").respond,
         text="""
         {
           "id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
@@ -510,9 +504,8 @@ def test_limit_order_request_validation() -> None:
     )
 
 
-def test_order_position_intent(reqmock, trading_client: TradingClient):
-    reqmock.post(
-        f"{BaseURL.TRADING_PAPER.value}/v2/orders",
+def test_order_position_intent(httpx_mock, trading_client: TradingClient):
+    httpx_mock.post("/v2/orders").respond,
         text="""
         {
           "id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
@@ -568,8 +561,7 @@ def test_order_position_intent(reqmock, trading_client: TradingClient):
 
     assert mo_response.status == OrderStatus.ACCEPTED
 
-    reqmock.post(
-        f"{BaseURL.TRADING_PAPER.value}/v2/orders",
+    httpx_mock.post("/v2/orders").respond,
         text="""
         {
           "id": "61e69015-8549-4bfd-b9c3-01e75843f47d",

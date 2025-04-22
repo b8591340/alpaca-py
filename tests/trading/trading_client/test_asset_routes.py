@@ -11,9 +11,8 @@ from alpaca.trading.client import TradingClient
 from alpaca.trading.models import Asset
 
 
-def test_get_all_assets(reqmock, trading_client: TradingClient):
-    reqmock.get(
-        f"{BaseURL.TRADING_PAPER.value}/v2/assets?status=active",
+def test_get_all_assets(httpx_mock, trading_client: TradingClient):
+    httpx_mock.get("/v2/assets?status=active").respond(
         text="""
         [
             {
@@ -50,9 +49,8 @@ def test_get_all_assets(reqmock, trading_client: TradingClient):
     assert asset.attributes == ["attribute1", "attribute2"]
 
 
-def test_get_all_assets_params(reqmock, trading_client: TradingClient):
-    reqmock.get(
-        f"{BaseURL.TRADING_PAPER.value}/v2/assets?status=active&asset_class=us_equity&exchange=NASDAQ&attributes=attribute1%2Cattribute2",
+def test_get_all_assets_params(httpx_mock, trading_client: TradingClient):
+    httpx_mock.get("/v2/assets?status=active&asset_class=us_equity&exchange=NASDAQ&attributes=attribute1%2Cattribute2").respond(
         text="""
         [
             {
@@ -98,11 +96,10 @@ def test_get_all_assets_params(reqmock, trading_client: TradingClient):
     assert asset.attributes == ["attribute1", "attribute2"]
 
 
-def test_get_asset(reqmock, trading_client: TradingClient):
+def test_get_asset(httpx_mock, trading_client: TradingClient):
     symbol = "AAPL"
 
-    reqmock.get(
-        f"{BaseURL.TRADING_PAPER.value}/v2/assets/{symbol}",
+    httpx_mock.get("/v2/assets/{symbol}").respond(
         text="""
             {
               "id": "904837e3-3b76-47ec-b432-046db621571b",

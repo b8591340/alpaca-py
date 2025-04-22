@@ -12,15 +12,15 @@
 - [Installation](#installation)
 - [Update](#update)
 - [What's New?](#whats-new)
-  1.  [Broker API](#broker-api-new)
+
   2.  [OOP Design](#oop-design)
   3.  [Data Validation](#data-validation)
   4.  [Many Clients](#many-clients)
 - [API Keys](#api-keys)
   1.  [Trading and Market Data API Keys](#trading-api-keys)
-  2.  [Broker API Keys](#trading-api-keys)
+
 - [Usage](#usage)
-  1.  [Broker API Example](#broker-api-example)
+
   2.  [Trading API Example](#trading-api-example)
   3.  [Market Data API Example](#data-api-example)
 - [Contributing](https://github.com/alpacahq/alpaca-py/blob/master/CONTRIBUTING.md)
@@ -65,9 +65,6 @@ Run the following command in your terminal:
 
 If you’ve used the previous python SDK alpaca-trade-api, there are a few key differences to be aware of.
 
-### Broker API <a name="broker-api-new"></a>
-
-Alpaca-py lets you use Broker API to start building your investment apps! Learn more at the [Broker](https://docs.alpaca.markets/docs/about-broker-api) page.
 
 ### OOP Design <a name="oop-design"></a>
 
@@ -124,7 +121,7 @@ Here is a rough example of what is possible.
 
 Alpaca-py has a lot of client classes. There is a client for each API and even asset class specific clients (`StockHistoricalDataClient`, `CryptoDataStream`, `OptionHistoricalDataClient`). This requires you to pick and choose clients based on your needs.
 
-**Broker API:** `BrokerClient`
+
 
 **Trading API:** `TradingClient`
 
@@ -136,9 +133,6 @@ Alpaca-py has a lot of client classes. There is a client for each API and even a
 
 In order to use Alpaca’s services you’ll need to sign up for an Alpaca account and retrieve your API keys. Signing up is completely free and takes only a few minutes. Sandbox environments are available to test out the API. To use the sandbox environment, you will need to provide sandbox/paper keys. API keys are passed into Alpaca-py through either `TradingClient`, `StockHistoricalDataClient`, `CryptoHistoricalDataClient`, `NewsClient`, `OptionHistoricalDataClient`, `StockDataStream`, `CryptoDataStream`,`NewsDataStream`, or `OptionDataStream`.
 
-### Broker API <a name="broker-api-keys"></a>
-
-To use the Broker API, you will need to sign up for a broker account and retrieve your Broker API keys. The API keys can be found on the dashboard once you’ve logged in. Alpaca also provides a sandbox environment to test out Broker API. To use the sandbox mode, provide your sandbox keys. Once you have your keys, you can pass them into `BrokerClient` to get started.
 
 ## Usage <a name="usage"></a>
 
@@ -150,30 +144,7 @@ To view full descriptions and examples view the [documentation page](https://alp
 
 **Trading API**: Trade stock and crypto with lightning fast execution speeds.
 
-**Broker API & Connect**: Build investment apps - from robo-advisors to brokerages.
 
-### Broker API Example <a name="broker-api-example"></a>
-
-**Listing All Accounts**
-
-The `BrokerClient.list_accounts` method allows you to list all the brokerage accounts under your management. The method takes an optional parameter `search_parameters` which requires a `ListAccountsRequest` object. This parameter allows you to filter the list of accounts returned.
-
-```python
-from alpaca.broker.client import BrokerClient
-from alpaca.broker.requests import ListAccountsRequest
-from alpaca.broker.enums import AccountEntities
-
-broker_client = BrokerClient('api-key', 'secret-key')
-
-# search for accounts created after January 30th 2022.
-# Response should contain Contact and Identity fields for each account.
-filter = ListAccountsRequest(
-                    created_after=datetime.datetime.strptime("2022-01-30", "%Y-%m-%d"),
-                    entities=[AccountEntities.CONTACT, AccountEntities.IDENTITY]
-                    )
-
-accounts = broker_client.list_accounts(search_parameters=filter)
-```
 
 ### Trading API Example <a name="trading-api-example"></a>
 

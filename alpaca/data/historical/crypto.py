@@ -1,7 +1,7 @@
 from typing import Dict, Optional, Union
 
 from alpaca.common.enums import BaseURL
-from alpaca.common.rest import RESTClient
+from alpaca.common.rest import AsyncRESTClient
 from alpaca.common.types import Credentials, RawData
 from alpaca.data import Bar, Snapshot
 from alpaca.data.enums import CryptoFeed
@@ -21,7 +21,7 @@ from alpaca.data.requests import (
 )
 
 
-class CryptoHistoricalDataClient(RESTClient):
+class CryptoHistoricalDataClient(AsyncRESTClient):
     """
     A REST client for retrieving crypto market data.
 
@@ -77,7 +77,7 @@ class CryptoHistoricalDataClient(RESTClient):
             use_basic_auth=use_basic_auth,
         )
 
-    def get_crypto_bars(
+    async def get_crypto_bars(
         self, request_params: CryptoBarsRequest, feed: CryptoFeed = CryptoFeed.US
     ) -> Union[BarSet, RawData]:
         """Gets bar/candle data for a cryptocurrency or list of cryptocurrencies.
@@ -91,10 +91,10 @@ class CryptoHistoricalDataClient(RESTClient):
         """
 
         # paginated get request for crypto market data api
-        raw_bars = self._get_marketdata(
+        raw_bars = await self._aget_marketdata(
             path=f"/crypto/{feed.value}/bars",
             params=request_params.to_request_fields(),
-            page_size=10_000,
+            page_limit=10_000,
         )
 
         if self._use_raw_data:
@@ -102,7 +102,7 @@ class CryptoHistoricalDataClient(RESTClient):
 
         return BarSet(raw_bars)
 
-    def get_crypto_quotes(
+    async def get_crypto_quotes(
         self, request_params: CryptoQuoteRequest, feed: CryptoFeed = CryptoFeed.US
     ) -> Union[QuoteSet, RawData]:
         """Returns the quote data for a cryptocurrency or list of cryptocurrencies.
@@ -116,10 +116,10 @@ class CryptoHistoricalDataClient(RESTClient):
         """
 
         # paginated get request for market data api
-        raw_quotes = self._get_marketdata(
+        raw_quotes = await self._aget_marketdata(
             path=f"/crypto/{feed.value}/quotes",
             params=request_params.to_request_fields(),
-            page_size=10_000,
+            page_limit=10_000,
         )
 
         if self._use_raw_data:
@@ -127,7 +127,7 @@ class CryptoHistoricalDataClient(RESTClient):
 
         return QuoteSet(raw_quotes)
 
-    def get_crypto_trades(
+    async def get_crypto_trades(
         self, request_params: CryptoTradesRequest, feed: CryptoFeed = CryptoFeed.US
     ) -> Union[TradeSet, RawData]:
         """Returns the price and sales history over a given time period for a cryptocurrency
@@ -142,10 +142,10 @@ class CryptoHistoricalDataClient(RESTClient):
         """
 
         # paginated get request for market data api
-        raw_trades = self._get_marketdata(
+        raw_trades = await self._aget_marketdata(
             path=f"/crypto/{feed.value}/trades",
             params=request_params.to_request_fields(),
-            page_size=10_000,
+            page_limit=10_000,
         )
 
         if self._use_raw_data:
@@ -153,7 +153,7 @@ class CryptoHistoricalDataClient(RESTClient):
 
         return TradeSet(raw_trades)
 
-    def get_crypto_latest_trade(
+    async def get_crypto_latest_trade(
         self, request_params: CryptoLatestTradeRequest, feed: CryptoFeed = CryptoFeed.US
     ) -> Union[Dict[str, Trade], RawData]:
         """Returns the latest trade for a coin.
@@ -166,7 +166,7 @@ class CryptoHistoricalDataClient(RESTClient):
             Union[Dict[str, Trade], RawData]: The latest trade in raw or wrapped format
         """
 
-        raw_trades = self._get_marketdata(
+        raw_trades = await self._aget_marketdata(
             path=f"/crypto/{feed.value}/latest/trades",
             params=request_params.to_request_fields(),
         )
@@ -176,7 +176,7 @@ class CryptoHistoricalDataClient(RESTClient):
 
         return parse_obj_as_symbol_dict(Trade, raw_trades)
 
-    def get_crypto_latest_quote(
+    async def get_crypto_latest_quote(
         self, request_params: CryptoLatestQuoteRequest, feed: CryptoFeed = CryptoFeed.US
     ) -> Union[Dict[str, Quote], RawData]:
         """Returns the latest quote for a coin.
@@ -189,7 +189,7 @@ class CryptoHistoricalDataClient(RESTClient):
             Union[Dict[str, Quote], RawData]: The latest quote in raw or wrapped format
         """
 
-        raw_quotes = self._get_marketdata(
+        raw_quotes = await self._aget_marketdata(
             path=f"/crypto/{feed.value}/latest/quotes",
             params=request_params.to_request_fields(),
         )
@@ -199,7 +199,7 @@ class CryptoHistoricalDataClient(RESTClient):
 
         return parse_obj_as_symbol_dict(Quote, raw_quotes)
 
-    def get_crypto_latest_bar(
+    async def get_crypto_latest_bar(
         self, request_params: CryptoLatestBarRequest, feed: CryptoFeed = CryptoFeed.US
     ) -> Union[Dict[str, Bar], RawData]:
         """Returns the latest minute bar for a coin.
@@ -212,7 +212,7 @@ class CryptoHistoricalDataClient(RESTClient):
             Union[Dict[str, Bar], RawData]: The latest bar in raw or wrapped format
         """
 
-        raw_bars = self._get_marketdata(
+        raw_bars = await self._aget_marketdata(
             path=f"/crypto/{feed.value}/latest/bars",
             params=request_params.to_request_fields(),
         )
@@ -222,7 +222,7 @@ class CryptoHistoricalDataClient(RESTClient):
 
         return parse_obj_as_symbol_dict(Bar, raw_bars)
 
-    def get_crypto_latest_orderbook(
+    async def get_crypto_latest_orderbook(
         self,
         request_params: CryptoLatestOrderbookRequest,
         feed: CryptoFeed = CryptoFeed.US,
@@ -238,7 +238,7 @@ class CryptoHistoricalDataClient(RESTClient):
             Union[Dict[str, Orderbook], RawData]: The orderbook data either in raw or wrapped form.
         """
 
-        raw_orderbooks = self._get_marketdata(
+        raw_orderbooks = await self._aget_marketdata(
             path=f"/crypto/{feed.value}/latest/orderbooks",
             params=request_params.to_request_fields(),
         )
@@ -248,7 +248,7 @@ class CryptoHistoricalDataClient(RESTClient):
 
         return parse_obj_as_symbol_dict(Orderbook, raw_orderbooks)
 
-    def get_crypto_snapshot(
+    async def get_crypto_snapshot(
         self, request_params: CryptoSnapshotRequest, feed: CryptoFeed = CryptoFeed.US
     ) -> Union[Snapshot, RawData]:
         """Returns snapshots of queried crypto symbols. Snapshots contain latest trade, latest quote, latest minute bar,
@@ -262,7 +262,7 @@ class CryptoHistoricalDataClient(RESTClient):
             Union[SnapshotSet, RawData]: The snapshot data either in raw or wrapped form
         """
 
-        raw_snapshots = self._get_marketdata(
+        raw_snapshots = await self._aget_marketdata(
             path=f"/crypto/{feed.value}/snapshots",
             params=request_params.to_request_fields(),
         )

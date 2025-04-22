@@ -1,17 +1,14 @@
 from typing import Iterator
 from uuid import UUID
 
-from requests_mock import Mocker
-
 from alpaca.common.enums import BaseURL
 from alpaca.trading.client import TradingClient
 from alpaca.trading.models import ClosePositionResponse, Order, Position
 from alpaca.trading.requests import ClosePositionRequest
 
 
-def test_get_all_positions(reqmock, trading_client: TradingClient):
-    reqmock.get(
-        f"{BaseURL.TRADING_PAPER.value}/v2/positions",
+def test_get_all_positions(httpx_mock, trading_client: TradingClient):
+    httpx_mock.get("/v2/positions").respond(
         text="""
         [
             {
@@ -55,11 +52,10 @@ def test_get_all_positions(reqmock, trading_client: TradingClient):
     assert isinstance(positions[0], Position)
 
 
-def test_get_open_position_with_asset_id(reqmock, trading_client: TradingClient):
+def test_get_open_position_with_asset_id(httpx_mock, trading_client: TradingClient):
     asset_id = UUID("904837e3-3b76-47ec-b432-046db621571b")
 
-    reqmock.get(
-        f"{BaseURL.TRADING_PAPER.value}/v2/positions/{asset_id}",
+    httpx_mock.get("/v2/positions/{asset_id}").respond(
         text=f"""
         {{
             "asset_id": "{asset_id}",
@@ -101,11 +97,10 @@ def test_get_open_position_with_asset_id(reqmock, trading_client: TradingClient)
     assert position.asset_id == asset_id
 
 
-def test_get_open_position_with_symbol(reqmock, trading_client: TradingClient):
+def test_get_open_position_with_symbol(httpx_mock, trading_client: TradingClient):
     symbol = "AAPL"
 
-    reqmock.get(
-        f"{BaseURL.TRADING_PAPER.value}/v2/positions/{symbol}",
+    httpx_mock.get("/v2/positions/{symbol}").respond(
         text=f"""
         {{
             "asset_id": "904837e3-3b76-47ec-b432-046db621571b",
@@ -147,9 +142,8 @@ def test_get_open_position_with_symbol(reqmock, trading_client: TradingClient):
     assert position.symbol == symbol
 
 
-def test_close_all_positions(reqmock, trading_client: TradingClient):
-    reqmock.delete(
-        f"{BaseURL.TRADING_PAPER.value}/v2/positions",
+def test_close_all_positions(httpx_mock, trading_client: TradingClient):
+    httpx_mock.delete("/v2/positions").respond(
         text="""
     [
         {
@@ -225,11 +219,10 @@ def test_close_all_positions(reqmock, trading_client: TradingClient):
     assert isinstance(close_orders[0], ClosePositionResponse)
 
 
-def test_close_position_with_id(reqmock, trading_client: TradingClient):
+def test_close_position_with_id(httpx_mock, trading_client: TradingClient):
     asset_id = UUID("904837e3-3b76-47ec-b432-046db621571b")
 
-    reqmock.delete(
-        f"{BaseURL.TRADING_PAPER.value}/v2/positions/{asset_id}",
+    httpx_mock.delete("/v2/positions/{asset_id}").respond(
         text=f"""
             {{
               "id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
@@ -278,11 +271,10 @@ def test_close_position_with_id(reqmock, trading_client: TradingClient):
     assert close_order.asset_id == asset_id
 
 
-def test_close_position_with_symbol(reqmock, trading_client: TradingClient):
+def test_close_position_with_symbol(httpx_mock, trading_client: TradingClient):
     symbol = "AAPL"
 
-    reqmock.delete(
-        f"{BaseURL.TRADING_PAPER.value}/v2/positions/{symbol}",
+    httpx_mock.delete("/v2/positions/{symbol}").respond(
         text=f"""
             {{
               "id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
@@ -331,11 +323,10 @@ def test_close_position_with_symbol(reqmock, trading_client: TradingClient):
     assert close_order.symbol == symbol
 
 
-def test_close_position_with_qty(reqmock, trading_client: TradingClient):
+def test_close_position_with_qty(httpx_mock, trading_client: TradingClient):
     asset_id = UUID("904837e3-3b76-47ec-b432-046db621571b")
 
-    reqmock.delete(
-        f"{BaseURL.TRADING_PAPER.value}/v2/positions/{asset_id}",
+    httpx_mock.delete("/v2/positions/{asset_id}").respond(
         text="""
         {
           "id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
@@ -384,11 +375,10 @@ def test_close_position_with_qty(reqmock, trading_client: TradingClient):
     assert isinstance(close_order, Order)
 
 
-def test_close_position_with_percentage(reqmock, trading_client: TradingClient):
+def test_close_position_with_percentage(httpx_mock, trading_client: TradingClient):
     asset_id = UUID("904837e3-3b76-47ec-b432-046db621571b")
 
-    reqmock.delete(
-        f"{BaseURL.TRADING_PAPER.value}/v2/positions/{asset_id}",
+    httpx_mock.delete("/v2/positions/{asset_id}").respond(
         text="""
         {
           "id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
@@ -437,13 +427,11 @@ def test_close_position_with_percentage(reqmock, trading_client: TradingClient):
     assert isinstance(close_order, Order)
 
 
-def test_exercise_options_position_with_symbol(
-    reqmock: Mocker, trading_client: TradingClient
+def test_exercise_options_position_with_symbol(httpx_mock: Mocker, trading_client: TradingClient
 ) -> None:
     symbol = "SPY240304P00480000"
 
-    reqmock.post(
-        f"{BaseURL.TRADING_PAPER.value}/v2/positions/{symbol}/exercise",
+    httpx_mock.post("/v2/positions/{symbol}/exercise").respond(
         text="",
     )
 
@@ -454,13 +442,11 @@ def test_exercise_options_position_with_symbol(
     assert res is None
 
 
-def test_exercise_options_position_with_id(
-    reqmock: Mocker, trading_client: TradingClient
+def test_exercise_options_position_with_id(httpx_mock: Mocker, trading_client: TradingClient
 ) -> None:
     contract_id = UUID("fb37307e-0f6a-4b02-8dd2-10fc16b1d9e9")
 
-    reqmock.post(
-        f"{BaseURL.TRADING_PAPER.value}/v2/positions/{contract_id}/exercise",
+    httpx_mock.post("/v2/positions/{contract_id}/exercise").respond(
         text="",
     )
 

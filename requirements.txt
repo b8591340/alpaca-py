@@ -1,0 +1,4 @@
+httpx>=0.23.0
+httpx[sse]
+respx>=0.20.0
+pytest-asyncio>=0.20.0

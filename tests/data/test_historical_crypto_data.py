@@ -17,7 +17,7 @@ from alpaca.data.requests import (
 from alpaca.data.timeframe import TimeFrame
 
 
-def test_get_crypto_bars(reqmock, crypto_client: CryptoHistoricalDataClient):
+def test_get_crypto_bars(httpx_mock, crypto_client: CryptoHistoricalDataClient):
     # test multisymbol request
     symbols = ["BTC/USD", "ETH/USD"]
     start = datetime(2022, 3, 9)
@@ -29,8 +29,7 @@ def test_get_crypto_bars(reqmock, crypto_client: CryptoHistoricalDataClient):
         start.replace(tzinfo=timezone.utc).isoformat()
     )
     _end_in_url = urllib.parse.quote_plus(end.replace(tzinfo=timezone.utc).isoformat())
-    reqmock.get(
-        f"https://data.alpaca.markets/v1beta3/crypto/us/bars?timeframe={timeframe}&start={_start_in_url}&end={_end_in_url}&symbols={_symbols_in_url}&limit=10000",
+    httpx_mock.get(f"https://data.alpaca.markets/v1beta3/crypto/us/bars?timeframe={timeframe}&start={_start_in_url}&end={_end_in_url}&symbols={_symbols_in_url}&limit=10000").respond,
         text="""
     {
         "bars": {
@@ -77,7 +76,7 @@ def test_get_crypto_bars(reqmock, crypto_client: CryptoHistoricalDataClient):
     assert barset.df.index.nlevels == 2
 
 
-def test_get_crypto_quotes(reqmock, crypto_client: CryptoHistoricalDataClient):
+def test_get_crypto_quotes(httpx_mock, crypto_client: CryptoHistoricalDataClient):
     # test multisymbol request
     symbols = ["BTC/USD", "ETH/USD"]
     start = datetime(2022, 5, 26)
@@ -88,8 +87,7 @@ def test_get_crypto_quotes(reqmock, crypto_client: CryptoHistoricalDataClient):
         start.replace(tzinfo=timezone.utc).isoformat()
     )
     _end_in_url = urllib.parse.quote_plus(end.replace(tzinfo=timezone.utc).isoformat())
-    reqmock.get(
-        f"https://data.alpaca.markets/v1beta3/crypto/us/quotes?start={_start_in_url}&end={_end_in_url}&symbols={_symbols_in_url}&limit=10000",
+    httpx_mock.get(f"https://data.alpaca.markets/v1beta3/crypto/us/quotes?start={_start_in_url}&end={_end_in_url}&symbols={_symbols_in_url}&limit=10000").respond,
         text="""
     {
     "quotes": {
@@ -128,7 +126,7 @@ def test_get_crypto_quotes(reqmock, crypto_client: CryptoHistoricalDataClient):
     assert quoteset.df.index.nlevels == 2
 
 
-def test_get_crypto_trades(reqmock, crypto_client: CryptoHistoricalDataClient):
+def test_get_crypto_trades(httpx_mock, crypto_client: CryptoHistoricalDataClient):
     # test multisymbol request
     symbols = ["BTC/USD", "ETH/USD"]
     start = datetime(2022, 3, 9)
@@ -138,8 +136,7 @@ def test_get_crypto_trades(reqmock, crypto_client: CryptoHistoricalDataClient):
         start.replace(tzinfo=timezone.utc).isoformat()
     )
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v1beta3/crypto/us/trades?start={_start_in_url}&symbols={_symbols_in_url}&limit=10000",
+    httpx_mock.get(f"https://data.alpaca.markets/v1beta3/crypto/us/trades?start={_start_in_url}&symbols={_symbols_in_url}&limit=10000").respond,
         text="""
     {
         "trades": {
@@ -180,12 +177,11 @@ def test_get_crypto_trades(reqmock, crypto_client: CryptoHistoricalDataClient):
     assert reqmock.called_once
 
 
-def test_get_crypto_latest_trade(reqmock, crypto_client: CryptoHistoricalDataClient):
+def test_get_crypto_latest_trade(httpx_mock, crypto_client: CryptoHistoricalDataClient):
     # Test single symbol request
     symbol = "BTC/USD"
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v1beta3/crypto/us/latest/trades?symbols={symbol}",
+    httpx_mock.get(f"https://data.alpaca.markets/v1beta3/crypto/us/latest/trades?symbols={symbol}").respond,
         text="""
     {
         "trades": {
@@ -218,12 +214,11 @@ def test_get_crypto_latest_trade(reqmock, crypto_client: CryptoHistoricalDataCli
     assert "limit" not in reqmock.last_request.qs
 
 
-def test_get_crypto_latest_quote(reqmock, crypto_client: CryptoHistoricalDataClient):
+def test_get_crypto_latest_quote(httpx_mock, crypto_client: CryptoHistoricalDataClient):
     # Test single symbol request
     symbol = "BTC/USD"
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v1beta3/crypto/us/latest/quotes?symbols={symbol}",
+    httpx_mock.get(f"https://data.alpaca.markets/v1beta3/crypto/us/latest/quotes?symbols={symbol}").respond,
         text="""
     {
         "quotes": {
@@ -255,14 +250,13 @@ def test_get_crypto_latest_quote(reqmock, crypto_client: CryptoHistoricalDataCli
     assert reqmock.called_once
 
 
-def test_crypto_get_snapshot(reqmock, crypto_client: CryptoHistoricalDataClient):
+def test_crypto_get_snapshot(httpx_mock, crypto_client: CryptoHistoricalDataClient):
     # test multisymbol request
     symbols = ["BTC/USD", "ETH/USD"]
 
     _symbols_in_url = "%2C".join(s for s in symbols)
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v1beta3/crypto/us/snapshots?symbols={_symbols_in_url}",
+    httpx_mock.get(f"https://data.alpaca.markets/v1beta3/crypto/us/snapshots?symbols={_symbols_in_url}").respond,
         text="""
     {
         "snapshots": {
@@ -381,10 +375,9 @@ def test_crypto_get_snapshot(reqmock, crypto_client: CryptoHistoricalDataClient)
     assert reqmock.called_once
 
 
-def test_crypto_latest_bar(reqmock, crypto_client: CryptoHistoricalDataClient):
+def test_crypto_latest_bar(httpx_mock, crypto_client: CryptoHistoricalDataClient):
     symbol = "BTC/USD"
-    reqmock.get(
-        f"https://data.alpaca.markets/v1beta3/crypto/us/latest/bars?symbols={symbol}",
+    httpx_mock.get(f"https://data.alpaca.markets/v1beta3/crypto/us/latest/bars?symbols={symbol}").respond,
         text="""
            {
             "bars": {

@@ -18,7 +18,7 @@ from alpaca.data.requests import (
 from alpaca.data.timeframe import TimeFrame, TimeFrameUnit
 
 
-def test_get_bars(reqmock, option_client: OptionHistoricalDataClient):
+def test_get_bars(httpx_mock, option_client: OptionHistoricalDataClient):
     # Test single symbol request
     symbol = "SPY240426C00555000"
     start = datetime(2024, 3, 12)
@@ -29,8 +29,7 @@ def test_get_bars(reqmock, option_client: OptionHistoricalDataClient):
         start.replace(tzinfo=timezone.utc).isoformat()
     )
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v1beta1/options/bars?symbols={symbol}&start={_start_in_url}&limit={limit}&timeframe={timeframe}",
+    httpx_mock.get(f"https://data.alpaca.markets/v1beta1/options/bars?symbols={symbol}&start={_start_in_url}&limit={limit}&timeframe={timeframe}").respond,
         text="""
 {
   "bars": {
@@ -94,7 +93,7 @@ def test_get_bars(reqmock, option_client: OptionHistoricalDataClient):
     assert reqmock.called_once
 
 
-def test_multisymbol_get_bars(reqmock, option_client: OptionHistoricalDataClient):
+def test_multisymbol_get_bars(httpx_mock, option_client: OptionHistoricalDataClient):
     # test multisymbol request
     symbols = ["SPY240426C00550000", "SPY240426C00555000"]
     start = datetime(2024, 3, 12)
@@ -105,8 +104,7 @@ def test_multisymbol_get_bars(reqmock, option_client: OptionHistoricalDataClient
         start.replace(tzinfo=timezone.utc).isoformat()
     )
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v1beta1/options/bars?start={_start_in_url}&symbols={_symbols_in_url}&timeframe={timeframe}&limit=10000",
+    httpx_mock.get(f"https://data.alpaca.markets/v1beta1/options/bars?start={_start_in_url}&symbols={_symbols_in_url}&timeframe={timeframe}&limit=10000").respond,
         text="""
 {
   "bars": {
@@ -195,8 +193,7 @@ def test_multisymbol_get_bars(reqmock, option_client: OptionHistoricalDataClient
     assert reqmock.called_once
 
 
-def test_get_bars_single_empty_response(
-    reqmock, option_client: OptionHistoricalDataClient
+def test_get_bars_single_empty_response(httpx_mock, option_client: OptionHistoricalDataClient
 ):
     symbol = "AAPL240126P00050000"
     start = datetime(2024, 1, 24)
@@ -207,8 +204,7 @@ def test_get_bars_single_empty_response(
         start.replace(tzinfo=timezone.utc).isoformat()
     )
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v1beta1/options/bars?symbols={symbol}&start={_start_in_url}&limit={limit}&timeframe={timeframe}",
+    httpx_mock.get(f"https://data.alpaca.markets/v1beta1/options/bars?symbols={symbol}&start={_start_in_url}&limit={limit}&timeframe={timeframe}").respond,
         text="""
 {
   "next_page_token": null,
@@ -233,8 +229,7 @@ def test_get_bars_single_empty_response(
     assert reqmock.called_once
 
 
-def test_get_bars_multi_empty_response(
-    reqmock, option_client: OptionHistoricalDataClient
+def test_get_bars_multi_empty_response(httpx_mock, option_client: OptionHistoricalDataClient
 ):
     symbol = "AAPL240126P00050000"
     start = datetime(2024, 1, 24)
@@ -245,8 +240,7 @@ def test_get_bars_multi_empty_response(
         start.replace(tzinfo=timezone.utc).isoformat()
     )
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v1beta1/options/bars?symbols={symbol}&start={_start_in_url}&limit={limit}&timeframe={timeframe}",
+    httpx_mock.get(f"https://data.alpaca.markets/v1beta1/options/bars?symbols={symbol}&start={_start_in_url}&limit={limit}&timeframe={timeframe}").respond,
         text="""
 {
   "next_page_token": null,
@@ -270,7 +264,7 @@ def test_get_bars_multi_empty_response(
     assert reqmock.called_once
 
 
-def test_get_trades(reqmock, option_client: OptionHistoricalDataClient):
+def test_get_trades(httpx_mock, option_client: OptionHistoricalDataClient):
     # Test single symbol request
     symbol = "SPY240426C00555000"
     start = datetime(2024, 3, 12)
@@ -280,8 +274,7 @@ def test_get_trades(reqmock, option_client: OptionHistoricalDataClient):
         start.replace(tzinfo=timezone.utc).isoformat()
     )
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v1beta1/options/trades?symbols={symbol}&start={_start_in_url}&limit={limit}",
+    httpx_mock.get(f"https://data.alpaca.markets/v1beta1/options/trades?symbols={symbol}&start={_start_in_url}&limit={limit}").respond,
         text="""
     {
         "next_page_token": "U1BZMjQwNDI2QzAwNTU1MDAwfDE3MTAyNTE1NDI1NTg0NDcxMDR8Qg==",
@@ -335,7 +328,7 @@ def test_get_trades(reqmock, option_client: OptionHistoricalDataClient):
     assert reqmock.called_once
 
 
-def test_multisymbol_get_trades(reqmock, option_client: OptionHistoricalDataClient):
+def test_multisymbol_get_trades(httpx_mock, option_client: OptionHistoricalDataClient):
     # test multisymbol request
     symbols = ["SPY240426C00550000", "SPY240426C00555000"]
     start = datetime(2024, 3, 12)
@@ -345,8 +338,7 @@ def test_multisymbol_get_trades(reqmock, option_client: OptionHistoricalDataClie
         start.replace(tzinfo=timezone.utc).isoformat()
     )
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v1beta1/options/trades?start={_start_in_url}&symbols={_symbols_in_url}&limit=10000",
+    httpx_mock.get(f"https://data.alpaca.markets/v1beta1/options/trades?start={_start_in_url}&symbols={_symbols_in_url}&limit=10000").respond,
         text="""
 {
   "next_page_token": null,
@@ -417,8 +409,7 @@ def test_multisymbol_get_trades(reqmock, option_client: OptionHistoricalDataClie
     assert reqmock.called_once
 
 
-def test_get_trades_single_empty_response(
-    reqmock, option_client: OptionHistoricalDataClient
+def test_get_trades_single_empty_response(httpx_mock, option_client: OptionHistoricalDataClient
 ):
     symbol = "AAPL240126P00050000"
     start = datetime(2024, 1, 24)
@@ -428,8 +419,7 @@ def test_get_trades_single_empty_response(
         start.replace(tzinfo=timezone.utc).isoformat()
     )
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v1beta1/options/trades?symbols={symbol}&start={_start_in_url}&limit={limit}",
+    httpx_mock.get(f"https://data.alpaca.markets/v1beta1/options/trades?symbols={symbol}&start={_start_in_url}&limit={limit}").respond,
         text="""
 {
   "next_page_token": null,
@@ -452,8 +442,7 @@ def test_get_trades_single_empty_response(
     assert reqmock.called_once
 
 
-def test_get_trades_multi_empty_response(
-    reqmock, option_client: OptionHistoricalDataClient
+def test_get_trades_multi_empty_response(httpx_mock, option_client: OptionHistoricalDataClient
 ):
     symbols = ["SPY240426C00550000", "SPY240426C00555000"]
     _symbols_in_url = "%2C".join(s for s in symbols)
@@ -464,8 +453,7 @@ def test_get_trades_multi_empty_response(
         start.replace(tzinfo=timezone.utc).isoformat()
     )
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v1beta1/options/trades?symbols={_symbols_in_url}&start={_start_in_url}&limit={limit}",
+    httpx_mock.get(f"https://data.alpaca.markets/v1beta1/options/trades?symbols={_symbols_in_url}&start={_start_in_url}&limit={limit}").respond,
         text="""
 {
   "next_page_token": null,
@@ -487,12 +475,11 @@ def test_get_trades_multi_empty_response(
     assert reqmock.called_once
 
 
-def test_get_latest_trade(reqmock, option_client: OptionHistoricalDataClient):
+def test_get_latest_trade(httpx_mock, option_client: OptionHistoricalDataClient):
     # Test single symbol request
     symbol = "AAPL240126P00050000"
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v1beta1/options/trades/latest?symbols={symbol}",
+    httpx_mock.get(f"https://data.alpaca.markets/v1beta1/options/trades/latest?symbols={symbol}").respond,
         text="""
     {
         "trades": {
@@ -526,12 +513,11 @@ def test_get_latest_trade(reqmock, option_client: OptionHistoricalDataClient):
     assert "limit" not in reqmock.last_request.qs
 
 
-def test_get_latest_trade_with_feed(reqmock, option_client: OptionHistoricalDataClient):
+def test_get_latest_trade_with_feed(httpx_mock, option_client: OptionHistoricalDataClient):
     # Test single symbol request
     symbol = "AAPL240126P00050000"
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v1beta1/options/trades/latest?symbols={symbol}&feed=indicative",
+    httpx_mock.get(f"https://data.alpaca.markets/v1beta1/options/trades/latest?symbols={symbol}&feed=indicative").respond,
         text="""
     {
         "trade": {
@@ -567,13 +553,11 @@ def test_get_latest_trade_with_feed(reqmock, option_client: OptionHistoricalData
     assert reqmock.called_once
 
 
-def test_get_multisymbol_latest_trade(
-    reqmock, option_client: OptionHistoricalDataClient
+def test_get_multisymbol_latest_trade(httpx_mock, option_client: OptionHistoricalDataClient
 ):
     symbols = ["AAPL240126P00050000", "AAPL240126P00100000"]
     _symbols_in_url = "%2C".join(s for s in symbols)
-    reqmock.get(
-        f"https://data.alpaca.markets/v1beta1/options/trades/latest?symbols={_symbols_in_url}",
+    httpx_mock.get(f"https://data.alpaca.markets/v1beta1/options/trades/latest?symbols={_symbols_in_url}").respond,
         text="""
     {
         "trades": {
@@ -613,13 +597,11 @@ def test_get_multisymbol_latest_trade(
     assert reqmock.called_once
 
 
-def test_get_latest_trade_multi_not_found(
-    reqmock, option_client: OptionHistoricalDataClient
+def test_get_latest_trade_multi_not_found(httpx_mock, option_client: OptionHistoricalDataClient
 ):
     symbol = "AAAAPL240126P00050000PL"
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v1beta1/options/trades/latest?symbols={symbol}",
+    httpx_mock.get(f"https://data.alpaca.markets/v1beta1/options/trades/latest?symbols={symbol}").respond,
         text="""
     {
         "trades": {}
@@ -637,12 +619,11 @@ def test_get_latest_trade_multi_not_found(
     assert reqmock.called_once
 
 
-def test_get_latest_quote(reqmock, option_client: OptionHistoricalDataClient):
+def test_get_latest_quote(httpx_mock, option_client: OptionHistoricalDataClient):
     # Test single symbol request
     symbol = "AAPL240126P00050000"
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v1beta1/options/quotes/latest?symbols={symbol}",
+    httpx_mock.get(f"https://data.alpaca.markets/v1beta1/options/quotes/latest?symbols={symbol}").respond,
         text="""
     {
         "quotes": {
@@ -679,12 +660,11 @@ def test_get_latest_quote(reqmock, option_client: OptionHistoricalDataClient):
     assert reqmock.called_once
 
 
-def test_get_latest_quote_with_feed(reqmock, option_client: OptionHistoricalDataClient):
+def test_get_latest_quote_with_feed(httpx_mock, option_client: OptionHistoricalDataClient):
     # Test single symbol request
     symbol = "AAPL240126P00050000"
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v1beta1/options/quotes/latest?symbols={symbol}&feed=indicative",
+    httpx_mock.get(f"https://data.alpaca.markets/v1beta1/options/quotes/latest?symbols={symbol}&feed=indicative").respond,
         text="""
     {
         "quotes": {
@@ -724,14 +704,12 @@ def test_get_latest_quote_with_feed(reqmock, option_client: OptionHistoricalData
     assert reqmock.called_once
 
 
-def test_get_latest_quote_single_empty_response(
-    reqmock, option_client: OptionHistoricalDataClient
+def test_get_latest_quote_single_empty_response(httpx_mock, option_client: OptionHistoricalDataClient
 ):
     # Test single symbol request
     symbol = "AAPL240126P00050000"
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v1beta1/options/quotes/latest?symbols={symbol}",
+    httpx_mock.get(f"https://data.alpaca.markets/v1beta1/options/quotes/latest?symbols={symbol}").respond,
         text="""
     {
         "quotes": {}
@@ -750,13 +728,11 @@ def test_get_latest_quote_single_empty_response(
     assert reqmock.called_once
 
 
-def test_get_latest_quote_multi_empty_response(
-    reqmock, option_client: OptionHistoricalDataClient
+def test_get_latest_quote_multi_empty_response(httpx_mock, option_client: OptionHistoricalDataClient
 ):
     symbol = "AAPL240126P00050000"
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v1beta1/options/quotes/latest?symbols={symbol}",
+    httpx_mock.get(f"https://data.alpaca.markets/v1beta1/options/quotes/latest?symbols={symbol}").respond,
         text="""
     {
         "quotes": {}
@@ -775,12 +751,11 @@ def test_get_latest_quote_multi_empty_response(
     assert reqmock.called_once
 
 
-def test_get_snapshot(reqmock, option_client: OptionHistoricalDataClient):
+def test_get_snapshot(httpx_mock, option_client: OptionHistoricalDataClient):
     # Test single symbol request
     symbol = "AAPL240126P00050000"
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v1beta1/options/snapshots?symbols={symbol}&limit=1000",
+    httpx_mock.get(f"https://data.alpaca.markets/v1beta1/options/snapshots?symbols={symbol}&limit=1000").respond,
         text="""
     {
         "snapshots": {
@@ -838,14 +813,12 @@ def test_get_snapshot(reqmock, option_client: OptionHistoricalDataClient):
     assert reqmock.called_once
 
 
-def test_get_snapshot_latest_quote_only(
-    reqmock, option_client: OptionHistoricalDataClient
+def test_get_snapshot_latest_quote_only(httpx_mock, option_client: OptionHistoricalDataClient
 ):
     # Test single symbol request
     symbol = "AAPL240126P00050000"
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v1beta1/options/snapshots?symbols={symbol}&limit=1000",
+    httpx_mock.get(f"https://data.alpaca.markets/v1beta1/options/snapshots?symbols={symbol}&limit=1000").respond,
         text="""
     {
         "snapshots": {
@@ -884,12 +857,11 @@ def test_get_snapshot_latest_quote_only(
     assert reqmock.called_once
 
 
-def test_get_snapshot_with_feed(reqmock, option_client: OptionHistoricalDataClient):
+def test_get_snapshot_with_feed(httpx_mock, option_client: OptionHistoricalDataClient):
     # Test single symbol request
     symbol = "AAPL240126P00050000"
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v1beta1/options/snapshots?symbols={symbol}&feed=indicative&limit=1000",
+    httpx_mock.get(f"https://data.alpaca.markets/v1beta1/options/snapshots?symbols={symbol}&feed=indicative&limit=1000").respond,
         text="""
     {
         "snapshots": {
@@ -950,13 +922,11 @@ def test_get_snapshot_with_feed(reqmock, option_client: OptionHistoricalDataClie
     assert reqmock.called_once
 
 
-def test_get_snapshot_single_empty_response(
-    reqmock, option_client: OptionHistoricalDataClient
+def test_get_snapshot_single_empty_response(httpx_mock, option_client: OptionHistoricalDataClient
 ):
     symbol = "AAPL240126P00050000"
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v1beta1/options/snapshots?symbols={symbol}&limit=1000",
+    httpx_mock.get(f"https://data.alpaca.markets/v1beta1/options/snapshots?symbols={symbol}&limit=1000").respond,
         text="""
     {
         "snapshots":{}
@@ -975,13 +945,11 @@ def test_get_snapshot_single_empty_response(
     assert reqmock.called_once
 
 
-def test_get_snapshot_multi_empty_response(
-    reqmock, option_client: OptionHistoricalDataClient
+def test_get_snapshot_multi_empty_response(httpx_mock, option_client: OptionHistoricalDataClient
 ):
     symbol = "AAPL240126P00050000"
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v1beta1/options/snapshots?symbols={symbol}&limit=1000",
+    httpx_mock.get(f"https://data.alpaca.markets/v1beta1/options/snapshots?symbols={symbol}&limit=1000").respond,
         text="""
     {
         "snapshots":{}
@@ -1000,12 +968,11 @@ def test_get_snapshot_multi_empty_response(
     assert reqmock.called_once
 
 
-def test_get_option_chain(reqmock, option_client: OptionHistoricalDataClient):
+def test_get_option_chain(httpx_mock, option_client: OptionHistoricalDataClient):
     # Test single symbol request
     symbol = "AAPL"
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v1beta1/options/snapshots/{symbol}?updated_since=2024-04-25T00%3A00%3A00%2B00%3A00",
+    httpx_mock.get(f"https://data.alpaca.markets/v1beta1/options/snapshots/{symbol}?updated_since=2024-04-25T00%3A00%3A00%2B00%3A00").respond,
         text="""
         {
             "next_page_token": null,

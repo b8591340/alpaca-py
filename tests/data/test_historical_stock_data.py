@@ -19,7 +19,7 @@ from alpaca.data.requests import (
 from alpaca.data.timeframe import TimeFrame
 
 
-def test_get_bars(reqmock, stock_client: StockHistoricalDataClient):
+def test_get_bars(httpx_mock, stock_client: StockHistoricalDataClient):
     # Test single symbol request
 
     symbol = "AAPL"
@@ -29,8 +29,7 @@ def test_get_bars(reqmock, stock_client: StockHistoricalDataClient):
     _start_in_url = urllib.parse.quote_plus(
         start.replace(tzinfo=timezone.utc).isoformat()
     )
-    reqmock.get(
-        f"https://data.alpaca.markets/v2/stocks/bars?symbols=AAPL&start={_start_in_url}&timeframe={timeframe}&limit={limit}",
+    httpx_mock.get("/v2/stocks/bars?symbols=AAPL&start={_start_in_url}&timeframe={timeframe}&limit={limit}").respond,
         text="""
 {
     "bars": {
@@ -76,7 +75,7 @@ def test_get_bars(reqmock, stock_client: StockHistoricalDataClient):
     assert reqmock.called_once
 
 
-def test_get_bars_desc(reqmock, stock_client: StockHistoricalDataClient):
+def test_get_bars_desc(httpx_mock, stock_client: StockHistoricalDataClient):
     symbol = "TSLA"
     timeframe = TimeFrame.Day
     start = datetime(2023, 9, 1)
@@ -86,8 +85,7 @@ def test_get_bars_desc(reqmock, stock_client: StockHistoricalDataClient):
         start.replace(tzinfo=timezone.utc).isoformat()
     )
     _end_in_url = urllib.parse.quote_plus(end.replace(tzinfo=timezone.utc).isoformat())
-    reqmock.get(
-        f"https://data.alpaca.markets/v2/stocks/bars?symbols={symbol}&start={_start_in_url}&end={_end_in_url}&timeframe={timeframe}&limit={limit}&sort=desc",
+    httpx_mock.get("/v2/stocks/bars?symbols={symbol}&start={_start_in_url}&end={_end_in_url}&timeframe={timeframe}&limit={limit}&sort=desc").respond,
         text="""
 {
     "bars": {
@@ -147,7 +145,7 @@ def test_get_bars_desc(reqmock, stock_client: StockHistoricalDataClient):
     assert barset[symbol][-1].volume == 104668716
 
 
-def test_multisymbol_get_bars(reqmock, stock_client: StockHistoricalDataClient):
+def test_multisymbol_get_bars(httpx_mock, stock_client: StockHistoricalDataClient):
     # test multisymbol request
     symbols = ["AAPL", "TSLA"]
     start = datetime(2022, 2, 1)
@@ -160,8 +158,7 @@ def test_multisymbol_get_bars(reqmock, stock_client: StockHistoricalDataClient):
     )
     _end_in_url = urllib.parse.quote_plus(end.replace(tzinfo=timezone.utc).isoformat())
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v2/stocks/bars?timeframe={timeframe}&start={_start_in_url}&end={_end_in_url}&symbols={_symbols_in_url}&limit=10000",
+    httpx_mock.get("/v2/stocks/bars?timeframe={timeframe}&start={_start_in_url}&end={_end_in_url}&symbols={_symbols_in_url}&limit=10000").respond,
         text="""
     {
         "bars": {
@@ -210,8 +207,7 @@ def test_multisymbol_get_bars(reqmock, stock_client: StockHistoricalDataClient):
     assert barset.df.index.nlevels == 2
 
 
-def test_get_bars_single_empty_response(
-    reqmock, stock_client: StockHistoricalDataClient
+def test_get_bars_single_empty_response(httpx_mock, stock_client: StockHistoricalDataClient
 ):
     symbol = "AAPL"
     timeframe = TimeFrame.Day
@@ -220,8 +216,7 @@ def test_get_bars_single_empty_response(
     _start_in_url = urllib.parse.quote_plus(
         start.replace(tzinfo=timezone.utc).isoformat()
     )
-    reqmock.get(
-        f"https://data.alpaca.markets/v2/stocks/bars?symbols={symbol}&start={_start_in_url}&timeframe={timeframe}&limit={limit}",
+    httpx_mock.get("/v2/stocks/bars?symbols={symbol}&start={_start_in_url}&timeframe={timeframe}&limit={limit}").respond,
         text="""
     {
         "bars": {},
@@ -243,8 +238,7 @@ def test_get_bars_single_empty_response(
     assert reqmock.called_once
 
 
-def test_get_bars_multi_empty_response(
-    reqmock, stock_client: StockHistoricalDataClient
+def test_get_bars_multi_empty_response(httpx_mock, stock_client: StockHistoricalDataClient
 ):
     symbol = "AAPL"
     timeframe = TimeFrame.Day
@@ -253,8 +247,7 @@ def test_get_bars_multi_empty_response(
     _start_in_url = urllib.parse.quote_plus(
         start.replace(tzinfo=timezone.utc).isoformat()
     )
-    reqmock.get(
-        f"https://data.alpaca.markets/v2/stocks/bars?symbols={symbol}&start={_start_in_url}&timeframe={timeframe}&limit={limit}",
+    httpx_mock.get("/v2/stocks/bars?symbols={symbol}&start={_start_in_url}&timeframe={timeframe}&limit={limit}").respond,
         text="""
     {
         "bars": {},
@@ -276,7 +269,7 @@ def test_get_bars_multi_empty_response(
     assert reqmock.called_once
 
 
-def test_get_quotes(reqmock, stock_client: StockHistoricalDataClient):
+def test_get_quotes(httpx_mock, stock_client: StockHistoricalDataClient):
     # Test single symbol request
 
     symbol = "AAPL"
@@ -287,8 +280,7 @@ def test_get_quotes(reqmock, stock_client: StockHistoricalDataClient):
         start.replace(tzinfo=timezone.utc).isoformat()
     )
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v2/stocks/quotes?symbols={symbol}&start={_start_in_url}&limit={limit}",
+    httpx_mock.get("/v2/stocks/quotes?symbols={symbol}&start={_start_in_url}&limit={limit}").respond,
         text="""
 {
     "quotes": {
@@ -341,7 +333,7 @@ def test_get_quotes(reqmock, stock_client: StockHistoricalDataClient):
     assert reqmock.called_once
 
 
-def test_multisymbol_quotes(reqmock, stock_client: StockHistoricalDataClient):
+def test_multisymbol_quotes(httpx_mock, stock_client: StockHistoricalDataClient):
     # test multisymbol request
     symbols = ["AAPL", "TSLA"]
     start = datetime(2022, 3, 9)
@@ -351,8 +343,7 @@ def test_multisymbol_quotes(reqmock, stock_client: StockHistoricalDataClient):
         start.replace(tzinfo=timezone.utc).isoformat()
     )
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v2/stocks/quotes?start={_start_in_url}&symbols={_symbols_in_url}&asof=-&limit=10000",
+    httpx_mock.get("/v2/stocks/quotes?start={_start_in_url}&symbols={_symbols_in_url}&asof=-&limit=10000").respond,
         text="""
     {
         "quotes": {
@@ -408,8 +399,7 @@ def test_multisymbol_quotes(reqmock, stock_client: StockHistoricalDataClient):
     assert reqmock.called_once
 
 
-def test_get_quotes_multi_empty_response(
-    reqmock, stock_client: StockHistoricalDataClient
+def test_get_quotes_multi_empty_response(httpx_mock, stock_client: StockHistoricalDataClient
 ):
     symbol = "AAPL"
     start = datetime(2022, 3, 9)
@@ -419,8 +409,7 @@ def test_get_quotes_multi_empty_response(
         start.replace(tzinfo=timezone.utc).isoformat()
     )
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v2/stocks/quotes?symbols={symbol}&start={_start_in_url}&limit={limit}",
+    httpx_mock.get("/v2/stocks/quotes?symbols={symbol}&start={_start_in_url}&limit={limit}").respond,
         text="""
     {
         "next_page_token": null,
@@ -441,7 +430,7 @@ def test_get_quotes_multi_empty_response(
     assert reqmock.called_once
 
 
-def test_get_trades(reqmock, stock_client: StockHistoricalDataClient):
+def test_get_trades(httpx_mock, stock_client: StockHistoricalDataClient):
     # Test single symbol request
     symbol = "AAPL"
     start = datetime(2022, 3, 9)
@@ -451,8 +440,7 @@ def test_get_trades(reqmock, stock_client: StockHistoricalDataClient):
         start.replace(tzinfo=timezone.utc).isoformat()
     )
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v2/stocks/trades?symbols=AAPL&start={_start_in_url}&limit={limit}&asof=2022-03-09",
+    httpx_mock.get("/v2/stocks/trades?symbols=AAPL&start={_start_in_url}&limit={limit}&asof=2022-03-09").respond,
         text="""
 {
     "trades": {
@@ -508,7 +496,7 @@ def test_get_trades(reqmock, stock_client: StockHistoricalDataClient):
     assert reqmock.called_once
 
 
-def test_multisymbol_get_trades(reqmock, stock_client: StockHistoricalDataClient):
+def test_multisymbol_get_trades(httpx_mock, stock_client: StockHistoricalDataClient):
     # test multisymbol request
     symbols = ["AAPL", "TSLA"]
     start = datetime(2022, 3, 9)
@@ -518,8 +506,7 @@ def test_multisymbol_get_trades(reqmock, stock_client: StockHistoricalDataClient
         start.replace(tzinfo=timezone.utc).isoformat()
     )
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v2/stocks/trades?start={_start_in_url}&symbols={_symbols_in_url}&limit=10000",
+    httpx_mock.get("/v2/stocks/trades?start={_start_in_url}&symbols={_symbols_in_url}&limit=10000").respond,
         text="""
     {
         "trades": {
@@ -576,8 +563,7 @@ def test_multisymbol_get_trades(reqmock, stock_client: StockHistoricalDataClient
     assert reqmock.called_once
 
 
-def test_get_trades_multi_empty_response(
-    reqmock, stock_client: StockHistoricalDataClient
+def test_get_trades_multi_empty_response(httpx_mock, stock_client: StockHistoricalDataClient
 ):
     symbol = "AAPL"
     start = datetime(2022, 3, 9)
@@ -587,8 +573,7 @@ def test_get_trades_multi_empty_response(
         start.replace(tzinfo=timezone.utc).isoformat()
     )
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v2/stocks/trades?symbols={symbol}&start={_start_in_url}&limit={limit}",
+    httpx_mock.get("/v2/stocks/trades?symbols={symbol}&start={_start_in_url}&limit={limit}").respond,
         text="""
     {
         "next_page_token": null,
@@ -610,12 +595,11 @@ def test_get_trades_multi_empty_response(
     assert reqmock.called_once
 
 
-def test_get_latest_trade(reqmock, stock_client: StockHistoricalDataClient):
+def test_get_latest_trade(httpx_mock, stock_client: StockHistoricalDataClient):
     # Test single symbol request
     symbol = "AAPL"
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v2/stocks/trades/latest?symbols=AAPL&feed=IEX",
+    httpx_mock.get("/v2/stocks/trades/latest?symbols=AAPL&feed=IEX").respond,
         text="""
 {
     "trades": {
@@ -653,11 +637,10 @@ def test_get_latest_trade(reqmock, stock_client: StockHistoricalDataClient):
     assert "limit" not in reqmock.last_request.qs
 
 
-def test_get_multisymbol_latest_trade(reqmock, stock_client: StockHistoricalDataClient):
+def test_get_multisymbol_latest_trade(httpx_mock, stock_client: StockHistoricalDataClient):
     symbols = ["AAPL", "TSLA"]
     _symbols_in_url = "%2C".join(s for s in symbols)
-    reqmock.get(
-        f"https://data.alpaca.markets/v2/stocks/trades/latest?symbols={_symbols_in_url}",
+    httpx_mock.get("/v2/stocks/trades/latest?symbols={_symbols_in_url}").respond,
         text="""
     {
     "trades": {
@@ -705,13 +688,11 @@ def test_get_multisymbol_latest_trade(reqmock, stock_client: StockHistoricalData
     assert reqmock.called_once
 
 
-def test_get_latest_trade_multi_not_found(
-    reqmock, stock_client: StockHistoricalDataClient
+def test_get_latest_trade_multi_not_found(httpx_mock, stock_client: StockHistoricalDataClient
 ):
     symbol = "AAPL"
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v2/stocks/trades/latest?symbols={symbol}&feed=IEX",
+    httpx_mock.get("/v2/stocks/trades/latest?symbols={symbol}&feed=IEX").respond,
         text="""
     {
         "trades": {}
@@ -729,12 +710,11 @@ def test_get_latest_trade_multi_not_found(
     assert reqmock.called_once
 
 
-def test_get_latest_quote(reqmock, stock_client: StockHistoricalDataClient):
+def test_get_latest_quote(httpx_mock, stock_client: StockHistoricalDataClient):
     # Test single symbol request
     symbol = "AAPL"
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v2/stocks/quotes/latest?symbols=AAPL",
+    httpx_mock.get("/v2/stocks/quotes/latest?symbols=AAPL").respond,
         text="""
 {
     "quotes": {
@@ -774,13 +754,11 @@ def test_get_latest_quote(reqmock, stock_client: StockHistoricalDataClient):
     assert reqmock.called_once
 
 
-def test_get_latest_quote_multi_empty_response(
-    reqmock, stock_client: StockHistoricalDataClient
+def test_get_latest_quote_multi_empty_response(httpx_mock, stock_client: StockHistoricalDataClient
 ):
     symbol = "AAPL"
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v2/stocks/quotes/latest?symbols={symbol}",
+    httpx_mock.get("/v2/stocks/quotes/latest?symbols={symbol}").respond,
         text="""
     {
         "quotes": {}
@@ -799,12 +777,11 @@ def test_get_latest_quote_multi_empty_response(
     assert reqmock.called_once
 
 
-def test_get_snapshot(reqmock, stock_client: StockHistoricalDataClient):
+def test_get_snapshot(httpx_mock, stock_client: StockHistoricalDataClient):
     # Test single symbol request
     symbol = "AAPL"
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v2/stocks/snapshots?symbols=AAPL",
+    httpx_mock.get("/v2/stocks/snapshots?symbols=AAPL").respond,
         text="""
 {
     "AAPL": {
@@ -887,13 +864,11 @@ def test_get_snapshot(reqmock, stock_client: StockHistoricalDataClient):
     assert "limit" not in reqmock.last_request.qs
 
 
-def test_get_snapshot_multi_empty_response(
-    reqmock, stock_client: StockHistoricalDataClient
+def test_get_snapshot_multi_empty_response(httpx_mock, stock_client: StockHistoricalDataClient
 ):
     symbol = "AAPL"
 
-    reqmock.get(
-        f"https://data.alpaca.markets/v2/stocks/snapshots?symbols={symbol}",
+    httpx_mock.get("/v2/stocks/snapshots?symbols={symbol}").respond,
         text="""
     {}
         """,
@@ -910,10 +885,9 @@ def test_get_snapshot_multi_empty_response(
     assert reqmock.called_once
 
 
-def test_stock_latest_bar(reqmock, stock_client: StockHistoricalDataClient):
+def test_stock_latest_bar(httpx_mock, stock_client: StockHistoricalDataClient):
     symbol = "SPY"
-    reqmock.get(
-        f"https://data.alpaca.markets/v2/stocks/bars/latest?symbols=SPY",
+    httpx_mock.get("/v2/stocks/bars/latest?symbols=SPY").respond,
         text="""
 {
     "bars": {
@@ -947,11 +921,10 @@ def test_stock_latest_bar(reqmock, stock_client: StockHistoricalDataClient):
     assert reqmock.called_once
 
 
-def test_multi_stock_latest_bar(reqmock, stock_client: StockHistoricalDataClient):
+def test_multi_stock_latest_bar(httpx_mock, stock_client: StockHistoricalDataClient):
     symbols = ["SPY", "TSLA"]
     _symbols_in_url = "%2C".join(s for s in symbols)
-    reqmock.get(
-        f"https://data.alpaca.markets/v2/stocks/bars/latest?symbols={_symbols_in_url}",
+    httpx_mock.get("/v2/stocks/bars/latest?symbols={_symbols_in_url}").respond,
         text="""
     {
         "bars": {
@@ -995,12 +968,10 @@ def test_multi_stock_latest_bar(reqmock, stock_client: StockHistoricalDataClient
     assert reqmock.called_once
 
 
-def test_stock_latest_bar_multi_empty_response(
-    reqmock, stock_client: StockHistoricalDataClient
+def test_stock_latest_bar_multi_empty_response(httpx_mock, stock_client: StockHistoricalDataClient
 ):
     symbol = "AAPL"
-    reqmock.get(
-        f"https://data.alpaca.markets/v2/stocks/bars/latest?symbols={symbol}",
+    httpx_mock.get("/v2/stocks/bars/latest?symbols={symbol}").respond,
         text="""
     {
         "bars": {}

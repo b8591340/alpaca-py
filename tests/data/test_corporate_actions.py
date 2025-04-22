@@ -14,8 +14,7 @@ from alpaca.data.models.corporate_actions import (
 from alpaca.data.requests import CorporateActionsRequest
 
 
-def test_get_corporate_actions(
-    reqmock, corporate_actions_client: CorporateActionsClient
+def test_get_corporate_actions(httpx_mock, corporate_actions_client: CorporateActionsClient
 ):
     # requests and response may not match as to check requests parameter conversion
     symbols = ["AAPL", "TSLA"]
@@ -28,8 +27,7 @@ def test_get_corporate_actions(
     )
     sort = "asc"
     limit = 1000
-    reqmock.get(
-        f"https://data.alpaca.markets/v1/corporate-actions?symbols={_symbols_in_url}&types={_types_in_url}&start={_start_in_url}&sort={sort}&limit={limit}",
+    httpx_mock.get(f"https://data.alpaca.markets/v1/corporate-actions?symbols={_symbols_in_url}&types={_types_in_url}&start={_start_in_url}&sort={sort}&limit={limit}").respond,
         text="""
 {
   "corporate_actions": {
@@ -175,8 +173,7 @@ def test_get_corporate_actions(
         "MDA3Q1ZSMDIwfDIwMjQtMDItMTV8NjBiZjkxYzItMDc0Ni00ZDliLThjOWUtYTgwYmIzMDhmZDkx"
     )
     _page_token_in_url = urllib.parse.quote_plus(page_token)
-    reqmock.get(
-        f"https://data.alpaca.markets/v1/corporate-actions?symbols={_symbols_in_url}&types={_types_in_url}&start={_start_in_url}&sort={sort}&limit={limit2}&page_token={_page_token_in_url}",
+    httpx_mock.get(f"https://data.alpaca.markets/v1/corporate-actions?symbols={_symbols_in_url}&types={_types_in_url}&start={_start_in_url}&sort={sort}&limit={limit2}&page_token={_page_token_in_url}").respond,
         text="""
 {
   "corporate_actions": {
