@@ -214,11 +214,11 @@ class DataStream:
         msg_type = msg.get("T")
         if msg_type == "subscription":
             sub = [f"{k}: {msg.get(k, [])}" for k in self._handlers if msg.get(k)]
-            log.info(f'subscribed to {", ".join(sub)}')
+            log.info(f"subscribed to {', '.join(sub)}")
             return
 
         if msg_type == "error":
-            log.error(f'error: {msg.get("msg")} ({msg.get("code")})')
+            log.error(f"error: {msg.get('msg')} ({msg.get('code')})")
             return
 
         if msg_type == "n":

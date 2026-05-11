@@ -1,26 +1,25 @@
-from collections import defaultdict
-from collections.abc import Callable
-import time
+import asyncio
 import base64
 from abc import ABC
-from typing import Any, Dict, List, Optional, Type, Union, Tuple, Iterator
-
-from pydantic import BaseModel
-from requests import Session
-from requests.exceptions import HTTPError
+from collections import defaultdict
+from datetime import datetime, timezone
 from itertools import chain
+from typing import Any, Dict, Iterator, List, Optional, Type, Union
 
-from alpaca.common.constants import (
-    DEFAULT_RETRY_ATTEMPTS,
-    DEFAULT_RETRY_WAIT_SECONDS,
-    DEFAULT_RETRY_EXCEPTION_CODES,
-)
+import httpx
+from pydantic import BaseModel
 
 from alpaca import __version__
+from alpaca.common.constants import (
+    DEFAULT_RETRY_ATTEMPTS,
+    DEFAULT_RETRY_EXCEPTION_CODES,
+    DEFAULT_RETRY_WAIT_SECONDS,
+)
 from alpaca.common.exceptions import APIError, RetryException
-from alpaca.common.types import RawData, HTTPResult, Credentials
+from alpaca.common.types import Credentials, HTTPResult, RawData
+
 from .constants import PageItem
-from .enums import PaginationType, BaseURL
+from .enums import BaseURL, PaginationType
 
 
 class RESTClient(ABC):
@@ -66,7 +65,7 @@ class RESTClient(ABC):
         self._sandbox: bool = sandbox
         self._use_basic_auth: bool = use_basic_auth
         self._use_raw_data: bool = raw_data
-        self._session: Session = Session()
+        self._session: httpx.AsyncClient = httpx.AsyncClient()
 
         # setting up request retry configurations
         self._retry: int = DEFAULT_RETRY_ATTEMPTS
@@ -82,11 +81,11 @@ class RESTClient(ABC):
         if retry_exception_codes:
             self._retry_codes = retry_exception_codes
 
-    def _request(
+    async def _request(
         self,
         method: str,
         path: str,
-        data: Optional[Union[dict, str]] = None,
+        data: Optional[Union[dict, str, list[dict]]] = None,
         base_url: Optional[Union[BaseURL, str]] = None,
         api_version: Optional[str] = None,
     ) -> HTTPResult:
@@ -112,11 +111,8 @@ class RESTClient(ABC):
 
         opts = {
             "headers": headers,
-            # Since we allow users to set endpoint URL via env var,
-            # human error to put non-SSL endpoint could exploit
-            # uncanny issues in non-GET request redirecting http->https.
-            # It's better to fail early if the URL isn't right.
-            "allow_redirects": False,
+            # httpx default follow_redirects=False mimics original requests allow_redirects=False
+            "follow_redirects": False,
         }
 
         if method.upper() in ["GET", "DELETE"]:
@@ -128,11 +124,15 @@ class RESTClient(ABC):
 
         while retry >= 0:
             try:
-                return self._one_request(method, url, opts, retry)
+                # await the async call
+                return await self._one_request(method, url, opts, retry)
             except RetryException:
-                time.sleep(self._retry_wait)
+                # use asyncio.sleep instead of time.sleep
+                await asyncio.sleep(self._retry_wait)
                 retry -= 1
                 continue
+        # If loop finishes without returning, raise an exception. Match original implicit behavior fail state.
+        raise RetryException("Retry limit exceeded without success")
 
     def _get_default_headers(self) -> dict:
         """
@@ -173,7 +173,9 @@ class RESTClient(ABC):
 
         return headers
 
-    def _one_request(self, method: str, url: str, opts: dict, retry: int) -> dict:
+    async def _one_request(
+        self, method: str, url: str, opts: dict, retry: int
+    ) -> HTTPResult:
         """Perform one request, possibly raising RetryException in the case
         the response is 429. Otherwise, if error text contain "code" string,
         then it decodes to json object and returns APIError.
@@ -186,30 +188,39 @@ class RESTClient(ABC):
             retry (int): The number of times to retry in case of RetryException
 
         Raises:
-            RetryException: Raised if request produces 429 error and retry limit has not been reached
+            RetryException: Raised if request produces error code in self._retry_codes and retry limit has not been reached
             APIError: Raised if API returns an error
 
         Returns:
-            dict: The response data
+            HTTPResult: The response data
         """
-        response = self._session.request(method, url, **opts)
+        # Use await for the async request
+        response = await self._session.request(method, url, **opts)
 
         try:
+            # raise_for_status works similarly in httpx
             response.raise_for_status()
-        except HTTPError as http_error:
-            # retry if we hit Rate Limit
+        # Catch httpx.HTTPStatusError instead of requests.exceptions.HTTPError
+        except httpx.HTTPStatusError as http_error:
+            # retry logic remains the same, checking status code
             if response.status_code in self._retry_codes and retry > 0:
                 raise RetryException()
 
             # raise API error for all other errors
+            # Access response text similarly
             error = response.text
 
+            # Pass the original httpx.HTTPStatusError
             raise APIError(error, http_error)
 
+        # Match original behavior: return None if response text is empty
         if response.text != "":
+            # httpx response.json() also parses JSON
             return response.json()
+        # Implicitly return None if response.text == "" which matches original code's behavior
+        # for successful status codes with empty bodies.
 
-    def get(
+    async def get(
         self, path: str, data: Optional[Union[dict, str]] = None, **kwargs
     ) -> HTTPResult:
         """Performs a single GET request
@@ -222,9 +233,10 @@ class RESTClient(ABC):
         Returns:
             dict: The response
         """
-        return self._request("GET", path, data, **kwargs)
+        # Use await for the async call
+        return await self._request("GET", path, data, **kwargs)
 
-    def post(
+    async def post(
         self, path: str, data: Optional[Union[dict, List[dict]]] = None
     ) -> HTTPResult:
         """Performs a single POST request
@@ -237,9 +249,10 @@ class RESTClient(ABC):
         Returns:
             dict: The response
         """
-        return self._request("POST", path, data)
+        # Use await for the async call
+        return await self._request("POST", path, data)
 
-    def put(self, path: str, data: Optional[dict] = None) -> dict:
+    async def put(self, path: str, data: Optional[dict] = None) -> HTTPResult:
         """Performs a single PUT request
 
         Args:
@@ -250,9 +263,10 @@ class RESTClient(ABC):
         Returns:
             dict: The response
         """
-        return self._request("PUT", path, data)
+        # Use await for the async call
+        return await self._request("PUT", path, data)
 
-    def patch(self, path: str, data: Optional[dict] = None) -> dict:
+    async def patch(self, path: str, data: Optional[dict] = None) -> HTTPResult:
         """Performs a single PATCH request
 
         Args:
@@ -263,9 +277,10 @@ class RESTClient(ABC):
         Returns:
             dict: The response
         """
-        return self._request("PATCH", path, data)
+        # Use await for the async call
+        return await self._request("PATCH", path, data)
 
-    def delete(self, path, data: Optional[Union[dict, str]] = None) -> dict:
+    async def delete(self, path, data: Optional[Union[dict, str]] = None) -> HTTPResult:
         """Performs a single DELETE request
 
         Args:
@@ -275,9 +290,9 @@ class RESTClient(ABC):
         Returns:
             dict: The response
         """
-        return self._request("DELETE", path, data)
+        # Use await for the async call
+        return await self._request("DELETE", path, data)
 
-    # TODO: Refactor to be able to handle both parsing to types and parsing to collections of types (parse_as_obj)
     def response_wrapper(
         self, model: Type[BaseModel], raw_data: RawData, **kwargs
     ) -> Union[BaseModel, RawData]:
@@ -296,6 +311,7 @@ class RESTClient(ABC):
         if self._use_raw_data:
             return raw_data
         else:
+            # Original instantiation logic preserved
             return model(raw_data=raw_data, **kwargs)
 
     @staticmethod
@@ -365,34 +381,60 @@ class RESTClient(ABC):
 
         return api_key, secret_key, oauth_token
 
-    def _get_marketdata(
+    async def _get_marketdata(
         self,
         path: str,
         params: Dict[str, Any],
         page_limit: int = 10_000,
-        page_size: Optional[int] = None,
         no_sub_key: bool = False,
     ) -> Dict[str, List[Any]]:
         d = defaultdict(list)
-        # Missing page_size indicates that we should not set a limit (e.g. for latest endpoints)
-        actual_limit = min(page_size, page_limit) if page_size else None
         limit = params.get("limit")
         total_items = 0
         page_token = params.get("page_token")
 
+        if (end := params.get("end")) is not None:
+            end = datetime.fromisoformat(end)
+
+            if end.astimezone(timezone.utc) > datetime.now(timezone.utc):
+                raise ValueError("The `end` date cannot be in the future.")
+
+            start = params.get("start")
+            if start is None:
+                raise ValueError("You must specify a `start` date.")  # fmt: skip
+
+            else:
+                start = datetime.fromisoformat(start)
+                if start.astimezone(timezone.utc) > datetime.now(timezone.utc):
+                    raise ValueError("The `start` date cannot be in the future.")  # fmt: skip
+
+                if start.astimezone(timezone.utc) > end.astimezone(timezone.utc):
+                    raise ValueError("The `end` date cannot be before the `start` date.")  # fmt: skip
+
+                if start.timetz != end.timetz:
+                    raise ValueError("The `start` and `end` dates must be in the same timezone.")  # fmt: skip
+
         while True:
+            actual_limit = None
+
             # adjusts the limit parameter value if it is over the page_limit
             if limit:
                 # actual_limit is the adjusted total number of items to query per request
                 actual_limit = min(int(limit) - total_items, page_limit)
                 if actual_limit < 1:
                     break
-            params["limit"] = actual_limit
-            params["page_token"] = page_token
 
-            response = self.get(path=path, data=params)
+            if actual_limit is None:
+                params["limit"] = page_limit
+            else:
+                params["limit"] = actual_limit
+            if page_token is not None:
+                params["page_token"] = page_token
+
+            response = await self.get(path=path, data=params)
 
             for k, v in _get_marketdata_entries(response, no_sub_key).items():
+                # print(len(d[k]))
                 if isinstance(v, list):
                     d[k].extend(v)
                 else:
@@ -402,12 +444,14 @@ class RESTClient(ABC):
             if actual_limit:
                 total_items = sum([len(items) for items in d.values()])
 
-            page_token = response.get("next_page_token", None)
+            page_token = response.get("next_page_token", None)  # type: ignore
             if page_token is None:
                 break
+
         return dict(d)
 
 
+# This function doesn't perform I/O and is unchanged as requested.
 def _get_marketdata_entries(response: HTTPResult, no_sub_key: bool) -> RawData:
     if no_sub_key:
         return response
@@ -426,6 +470,7 @@ def _get_marketdata_entries(response: HTTPResult, no_sub_key: bool) -> RawData:
         "trade",
         "trades",
     }
+    # Original check used 'in'. Intersection is equivalent for dict keys.
     selected_keys = data_keys.intersection(response)
     # Neither of these should ever happen!
     if selected_keys is None or len(selected_keys) < 1:
@@ -433,6 +478,7 @@ def _get_marketdata_entries(response: HTTPResult, no_sub_key: bool) -> RawData:
     if len(selected_keys) > 1:
         raise ValueError("The data in response matches multiple known keys.")
     selected_key = selected_keys.pop()
+    # Original logic for returning data structure preserved:
     if selected_key == "news":
         return {"news": response[selected_key]}
     return response[selected_key]

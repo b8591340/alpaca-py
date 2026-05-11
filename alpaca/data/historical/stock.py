@@ -1,8 +1,5 @@
-from collections import defaultdict
-from enum import Enum
-from typing import Dict, List, Optional, Union
+from typing import Dict, Optional, Union
 
-from alpaca.common.constants import DATA_V2_MAX_LIMIT
 from alpaca.common.enums import BaseURL
 from alpaca.common.rest import RESTClient
 from alpaca.common.types import RawData
@@ -58,7 +55,9 @@ class StockHistoricalDataClient(RESTClient):
         base_url = (
             url_override
             if url_override is not None
-            else BaseURL.DATA_SANDBOX if sandbox else BaseURL.DATA
+            else BaseURL.DATA_SANDBOX
+            if sandbox
+            else BaseURL.DATA
         )
 
         super().__init__(
@@ -72,7 +71,7 @@ class StockHistoricalDataClient(RESTClient):
             raw_data=raw_data,
         )
 
-    def get_stock_bars(
+    async def get_stock_bars(
         self, request_params: StockBarsRequest
     ) -> Union[BarSet, RawData]:
         """Returns bar data for an equity or list of equities over a given
@@ -84,10 +83,9 @@ class StockHistoricalDataClient(RESTClient):
         Returns:
             Union[BarSet, RawData]: The bar data either in raw or wrapped form
         """
-        raw_bars = self._get_marketdata(
+        raw_bars = await self._get_marketdata(
             path="/stocks/bars",
             params=request_params.to_request_fields(),
-            page_size=10_000,
         )
 
         if self._use_raw_data:
@@ -95,7 +93,7 @@ class StockHistoricalDataClient(RESTClient):
 
         return BarSet(raw_bars)
 
-    def get_stock_quotes(
+    async def get_stock_quotes(
         self, request_params: StockQuotesRequest
     ) -> Union[QuoteSet, RawData]:
         """Returns level 1 quote data over a given time period for a security or list of securities.
@@ -106,10 +104,9 @@ class StockHistoricalDataClient(RESTClient):
         Returns:
             Union[QuoteSet, RawData]: The quote data either in raw or wrapped form
         """
-        raw_quotes = self._get_marketdata(
+        raw_quotes = await self._get_marketdata(
             path="/stocks/quotes",
             params=request_params.to_request_fields(),
-            page_size=10_000,
         )
 
         if self._use_raw_data:
@@ -117,7 +114,7 @@ class StockHistoricalDataClient(RESTClient):
 
         return QuoteSet(raw_quotes)
 
-    def get_stock_trades(
+    async def get_stock_trades(
         self, request_params: StockTradesRequest
     ) -> Union[TradeSet, RawData]:
         """Returns the price and sales history over a given time period for a security or list of securities.
@@ -128,10 +125,9 @@ class StockHistoricalDataClient(RESTClient):
         Returns:
             Union[TradeSet, RawData]: The trade data either in raw or wrapped form
         """
-        raw_trades = self._get_marketdata(
+        raw_trades = await self._get_marketdata(
             path="/stocks/trades",
             params=request_params.to_request_fields(),
-            page_size=10_000,
         )
 
         if self._use_raw_data:
@@ -139,7 +135,7 @@ class StockHistoricalDataClient(RESTClient):
 
         return TradeSet(raw_trades)
 
-    def get_stock_latest_trade(
+    async def get_stock_latest_trade(
         self, request_params: StockLatestTradeRequest
     ) -> Union[Dict[str, Trade], RawData]:
         """Retrieves the latest trade for an equity symbol or list of equities.
@@ -150,7 +146,7 @@ class StockHistoricalDataClient(RESTClient):
         Returns:
             Union[Dict[str, Trade], RawData]: The latest trade in raw or wrapped format
         """
-        raw_latest_trades = self._get_marketdata(
+        raw_latest_trades = await self._get_marketdata(
             path="/stocks/trades/latest",
             params=request_params.to_request_fields(),
         )
@@ -160,7 +156,7 @@ class StockHistoricalDataClient(RESTClient):
 
         return parse_obj_as_symbol_dict(Trade, raw_latest_trades)
 
-    def get_stock_latest_quote(
+    async def get_stock_latest_quote(
         self, request_params: StockLatestQuoteRequest
     ) -> Union[Dict[str, Quote], RawData]:
         """Retrieves the latest quote for an equity symbol or list of equity symbols.
@@ -171,7 +167,7 @@ class StockHistoricalDataClient(RESTClient):
         Returns:
             Union[Dict[str, Quote], RawData]: The latest quote in raw or wrapped format
         """
-        raw_latest_quotes = self._get_marketdata(
+        raw_latest_quotes = await self._get_marketdata(
             path="/stocks/quotes/latest",
             params=request_params.to_request_fields(),
         )
@@ -181,7 +177,7 @@ class StockHistoricalDataClient(RESTClient):
 
         return parse_obj_as_symbol_dict(Quote, raw_latest_quotes)
 
-    def get_stock_latest_bar(
+    async def get_stock_latest_bar(
         self, request_params: StockLatestBarRequest
     ) -> Union[Dict[str, Bar], RawData]:
         """Retrieves the latest minute bar for an equity symbol or list of equity symbols.
@@ -192,7 +188,7 @@ class StockHistoricalDataClient(RESTClient):
         Returns:
             Union[Dict[str, Bar], RawData]: The latest minute bar in raw or wrapped format
         """
-        raw_latest_bars = self._get_marketdata(
+        raw_latest_bars = await self._get_marketdata(
             path="/stocks/bars/latest",
             params=request_params.to_request_fields(),
         )
@@ -202,7 +198,7 @@ class StockHistoricalDataClient(RESTClient):
 
         return parse_obj_as_symbol_dict(Bar, raw_latest_bars)
 
-    def get_stock_snapshot(
+    async def get_stock_snapshot(
         self, request_params: StockSnapshotRequest
     ) -> Union[Dict[str, Snapshot], RawData]:
         """Returns snapshots of queried symbols. Snapshots contain latest trade, latest quote, latest minute bar,
@@ -214,7 +210,7 @@ class StockHistoricalDataClient(RESTClient):
         Returns:
             Union[SnapshotSet, RawData]: The snapshot data either in raw or wrapped form
         """
-        raw_snapshots = self._get_marketdata(
+        raw_snapshots = await self._get_marketdata(
             path="/stocks/snapshots",
             params=request_params.to_request_fields(),
             no_sub_key=True,
